@@ -7,6 +7,15 @@ centres while providing AI-driven health triage, secure payments and
 role-specific workspaces for patients, specialists (operators) and admins.
 
 - **Live deployment:** https://caresync-health.vercel.app
+  - Vercel project: `caresync-health` (GitHub-connected, production
+    deployment of `arena/f06d9992-caresync-frontend`, status **READY**).
+  - Currently serving at **https://caresync-health-fawn.vercel.app** and
+    https://caresync-health-omorfaruk22571-1586.vercel.app — the plain
+    `caresync-health.vercel.app` alias is already claimed by another Vercel
+    project, so it could not be attached. Once that claim is freed (or if
+    you own the other account, remove it there), add it under
+    **Project → Settings → Domains** and the assignment URL above becomes
+    canonical.
 - **Assignment:** Assignment-10_CAT_0001
 
 ---
@@ -202,12 +211,20 @@ proxy.ts                # optimistic route protection (Next.js 16)
 
 The frontend is configured for **Vercel**:
 
-1. Import the repository in Vercel.
+1. Import the repository in Vercel (project `caresync-health` is already
+   linked to `omorfaruk22/CareSync-Frontend`).
 2. Set `NEXT_PUBLIC_API_URL` to the deployed backend URL
    (e.g. `https://your-backend.onrender.com/api`).
-3. Set `NEXT_PUBLIC_IMGBB_API_KEY`.
+   Until it is set, the frontend falls back to `http://localhost:5000/api`,
+   public listings render the clearly labelled offline demo data, and
+   auth/booking/payment/AI calls surface clear error toasts.
+3. Set `NEXT_PUBLIC_IMGBB_API_KEY` (profile avatar upload stays disabled
+   with a labelled message until provided).
 4. Deploy — the backend must allow the frontend origin in CORS and set its
    session cookie with `SameSite=None; Secure` for cross-site domains.
+5. Production domain: attach `caresync-health.vercel.app` under
+   **Project → Settings → Domains** once the name is free (see the note in
+   the Live deployment line above).
 
 ---
 
