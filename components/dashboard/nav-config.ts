@@ -1,0 +1,110 @@
+import {
+  BadgeCheck,
+  BarChart3,
+  CalendarCheck,
+  CalendarClock,
+  FileText,
+  LayoutDashboard,
+  Search,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
+
+import { dashboardPathFor } from "@/providers/AuthProvider";
+import type { Role } from "@/types";
+
+export interface DashboardNavItem {
+  /** Identifier stored in ?tab= */
+  tab: string;
+  label: string;
+  icon: LucideIcon;
+  href: string;
+}
+
+/** Role-specific sidebar navigation for the three dashboards. */
+export function dashboardNav(role: Role): DashboardNavItem[] {
+  const base = dashboardPathFor(role);
+
+  switch (role) {
+    case "admin":
+      return [
+        { tab: "overview", label: "Overview", icon: LayoutDashboard, href: base },
+        {
+          tab: "verification",
+          label: "Doctor Verification",
+          icon: BadgeCheck,
+          href: `${base}?tab=verification`,
+        },
+        {
+          tab: "users",
+          label: "Users & Roles",
+          icon: Users,
+          href: `${base}?tab=users`,
+        },
+        {
+          tab: "transactions",
+          label: "Transaction Audit",
+          icon: Wallet,
+          href: `${base}?tab=transactions`,
+        },
+      ];
+    case "operator":
+      return [
+        {
+          tab: "schedule",
+          label: "Schedule & Slots",
+          icon: CalendarClock,
+          href: base,
+        },
+        {
+          tab: "queue",
+          label: "My Patients Queue",
+          icon: Users,
+          href: `${base}?tab=queue`,
+        },
+        {
+          tab: "prescriptions",
+          label: "Prescriptions",
+          icon: FileText,
+          href: `${base}?tab=prescriptions`,
+        },
+        {
+          tab: "analytics",
+          label: "Analytics & Earnings",
+          icon: BarChart3,
+          href: `${base}?tab=analytics`,
+        },
+      ];
+    default:
+      return [
+        {
+          tab: "appointments",
+          label: "My Appointments",
+          icon: CalendarCheck,
+          href: base,
+        },
+        {
+          tab: "payments",
+          label: "Payment History",
+          icon: Wallet,
+          href: `${base}?tab=payments`,
+        },
+        { tab: "find", label: "Find Specialists", icon: Search, href: "/find-specialists" },
+      ];
+  }
+}
+
+/** Page heading per tab. */
+export const TAB_TITLES: Record<string, string> = {
+  appointments: "My Appointments",
+  payments: "Payment History",
+  schedule: "Schedule & Slots",
+  queue: "My Patients Queue",
+  prescriptions: "Prescriptions",
+  analytics: "Analytics & Earnings",
+  overview: "Global Overview",
+  verification: "Doctor Verification",
+  users: "Users & Roles",
+  transactions: "Transaction Audit",
+};
