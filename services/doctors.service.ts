@@ -1,6 +1,6 @@
 import { api, ApiEnvelope, ApiError, type Paginated, type QueryParams } from "@/lib/api-client";
 import { DEMO_DOCTORS } from "@/lib/demo-data";
-import type { Doctor, Slot } from "@/types";
+import type { Doctor, Review, Slot } from "@/types";
 
 /** Sorting options supported by the catalog. */
 export type DoctorSort =
@@ -185,4 +185,46 @@ export async function getDoctorSlots(
   return api.get<Paginated<Slot>>(`/doctors/${doctorId}/slots`, {
     query: { date },
   });
+}
+
+/** Clearly-labelled sample reviews shown only while the backend is offline. */
+const DEMO_REVIEWS: Review[] = [
+  {
+    id: "demo-review-1",
+    patientName: "Sadia Akter",
+    rating: 5,
+    comment:
+      "The doctor listened carefully, explained everything in simple terms and shared a written plan after the visit.",
+    createdAt: "2026-11-12",
+  },
+  {
+    id: "demo-review-2",
+    patientName: "Mehedi Hasan",
+    rating: 4.5,
+    comment:
+      "Appointment started exactly on time. Prescription and notes were available in my dashboard the same evening.",
+    createdAt: "2026-10-28",
+  },
+  {
+    id: "demo-review-3",
+    patientName: "Tasnim Rahman",
+    rating: 5,
+    comment:
+      "Clear fee before booking, no waiting room queue. I could join the online consultation from my phone.",
+    createdAt: "2026-10-05",
+  },
+];
+
+/** Patient reviews for a specialist (sample fallback when API is offline). */
+export async function getDoctorReviews(
+  doctorId: string,
+): Promise<ApiEnvelope<Review[]>> {
+  try {
+    return await api.get<ApiEnvelope<Review[]>>(`/doctors/${doctorId}/reviews`);
+  } catch (error) {
+    if (error instanceof ApiError && error.isNetworkError) {
+      return { data: DEMO_REVIEWS, demo: true };
+    }
+    throw error;
+  }
 }
