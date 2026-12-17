@@ -47,7 +47,9 @@ role-specific workspaces for patients, specialists (operators) and admins.
 - Login & Register with **React Hook Form + Zod** validation
   (password ≥ 6 chars with upper + lowercase letters, role selection
   Patient or Doctor/Operator, optional profile image URL).
-- **Google OAuth** button that redirects to the backend's `/auth/google`.
+- **Google OAuth** button (Google Identity Services) that posts the ID
+  token to the same-origin BFF, which forwards it to the backend's
+  `/auth/google` for verification.
 - Session persisted through an **httpOnly cookie** (no tokens in
   localStorage) with refresh-safe restore via `GET /auth/me`.
 
@@ -114,7 +116,7 @@ npm install
 
 # 3. Configure environment variables
 cp .env.example .env.local
-#    → edit .env.local with your backend URL and ImgBB key
+#    → edit .env.local with your backend URL, ImgBB key and Google client id
 
 # 4. Start the dev server (make sure the backend is running on the URL below)
 npm run dev
@@ -136,12 +138,42 @@ npm run lint    # ESLint
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `NEXT_PUBLIC_API_URL` | ✅ | Backend base URL, e.g. `http://localhost:5000/api` |
+| `NEXT_PUBLIC_API_URL` | ✅ | Backend base URL, e.g. `http://localhost:5000/api` (used server-side by the BFF and during SSR) |
 | `NEXT_PUBLIC_IMGBB_API_KEY` | for avatar upload | Public ImgBB key used only for image uploads |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | for Google sign-in | Public Google OAuth web-client id (GIS); button disables itself when empty |
 
 > Never expose private secrets (JWT secret, payment gateway store password,
 > AI provider key, database URI) in `NEXT_PUBLIC_*` variables — they belong
 > to the backend environment.
+
+---
+
+## Backend Integration Architecture
+
+The browser **never talks to the backend directly** and never handles a
+JWT. Next.js route handlers act as a same-origin BFF:
+
+```
+browser ── httpOnly cookie ──▶ /api/* route handlers ── Bearer JWT ──▶ backend
+```
+
+- `app/api/auth/{login,register,google,logout,me}` — exchange credentials
+  with the backend, store its stateless JWT as the `caresync_session`
+  httpOnly cookie and return only the user profile to the browser.
+- `app/api/[...path]` — forwards every other API call with the cookie
+  converted to an `Authorization: Bearer` header. When the backend is
+  unreachable the proxy answers with `x-caresync-network-error: 1`, which
+  the API client surfaces as a network error so the labelled offline demo
+  states and "backend not running" messaging engage.
+- `lib/mappers.ts` + `services/*` translate the backend's wire format
+  (Mongo documents, `Pending`/`In-Progress` statuses, `{ doctors,
+  pagination }` lists) into the assignment's domain model, and implement
+  client-side filtering/pagination where the backend returns capped plain
+  arrays.
+
+Run the backend (`CareSync-Backend`, port 5000) next to this app for a
+fully live experience; without it the public catalog falls back to clearly
+labelled demo data and authenticated actions show explicit errors.
 
 ---
 
