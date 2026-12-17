@@ -16,6 +16,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { getDepartment } from "@/constants/departments";
+import { ApiError } from "@/lib/api-client";
 import { sendChat } from "@/services/ai.service";
 import type { ChatMessage } from "@/types";
 
@@ -102,14 +103,28 @@ export function ChatInterface() {
         recommendedSpecialistIds: reply?.recommendedSpecialistIds,
       };
       setMessages((current) => [...current, assistantMessage]);
-    } catch {
+    } catch (error) {
+      // Surface the real failure instead of one generic sentence: the
+      // backend distinguishes role (403), rate limits (429) and outages.
+      let content: string;
+      if (error instanceof ApiError && error.status === 403) {
+        content =
+          "AI triage is available to patient accounts only. Sign in with a patient account to use this assistant — and remember, guidance here is never a diagnosis.";
+      } else if (error instanceof ApiError && error.status === 429) {
+        content =
+          "You have reached the AI rate limit (10 requests per hour). Please wait a little before asking again — your symptoms are not lost.";
+      } else if (error instanceof ApiError && error.status !== 0) {
+        content = `${error.message} Please try again — if your symptoms are urgent, contact a healthcare professional directly.`;
+      } else {
+        content =
+          "I could not reach the CareSync AI service. Please try again in a moment — if your symptoms are urgent, contact a healthcare professional directly.";
+      }
       setMessages((current) => [
         ...current,
         {
           id: nextId(),
           role: "assistant",
-          content:
-            "I could not reach the CareSync AI service. Please try again in a moment — if your symptoms are urgent, contact a healthcare professional directly.",
+          content,
           createdAt: new Date().toISOString(),
         },
       ]);

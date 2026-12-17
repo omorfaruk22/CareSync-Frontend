@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
 import { formatBdt, formatDate, getInitials } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
 import {
@@ -43,6 +44,7 @@ import {
 } from "@/services/doctors.service";
 import {
   bookAppointment,
+  logSymptoms,
 } from "@/services/appointments.service";
 import { initiatePayment } from "@/services/payments.service";
 import type { ConsultationMode, Slot } from "@/types";
@@ -103,6 +105,7 @@ export function DoctorDetails({ id }: { id: string }) {
   const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [booking, setBooking] = useState(false);
+  const [symptoms, setSymptoms] = useState("");
 
   const {
     data: doctorRes,
@@ -173,6 +176,13 @@ export function DoctorDetails({ id }: { id: string }) {
         mode,
       });
       const appointmentId = created.data?.id;
+
+      // Best-effort symptom log: the specialist can read it (with consent)
+      // from the queue — never blocks booking or the payment redirect.
+      const trimmedSymptoms = symptoms.trim();
+      if (trimmedSymptoms) {
+        void logSymptoms(trimmedSymptoms);
+      }
 
       // Redirect to the payment gateway when the backend provides a URL.
       if (appointmentId) {
@@ -643,6 +653,20 @@ export function DoctorDetails({ id }: { id: string }) {
                 {formatBdt(selectedSlot?.fee ?? doctor.consultationFee)}
               </span>
             </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="booking-symptoms">
+              Your symptoms (optional)
+            </Label>
+            <Textarea
+              id="booking-symptoms"
+              rows={3}
+              placeholder="Describe what you're experiencing — saved to your records so the specialist can prepare. The specialist only sees this after you grant history consent."
+              value={symptoms}
+              onChange={(event) => setSymptoms(event.target.value)}
+              disabled={booking}
+            />
           </div>
 
           <DialogFooter>
