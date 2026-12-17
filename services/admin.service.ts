@@ -171,3 +171,52 @@ export async function getTransactions(params: {
   }
   return paginate(rows, params.page ?? 1, 15);
 }
+
+/* ------------------------------------------------------------------ */
+/* Support tickets (contact form → admin queue)                        */
+/* ------------------------------------------------------------------ */
+
+export interface AdminTicket {
+  id: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  status: "open" | "in-progress" | "closed";
+  createdAt: string;
+}
+
+function mapTicket(raw: Record<string, unknown>): AdminTicket {
+  const status = typeof raw.status === "string" ? raw.status : "open";
+  return {
+    id: String(raw._id ?? raw.id ?? ""),
+    name: String(raw.name ?? ""),
+    email: String(raw.email ?? ""),
+    subject: String(raw.subject ?? ""),
+    message: String(raw.message ?? ""),
+    status: status === "in-progress" || status === "closed" ? status : "open",
+    createdAt: String(raw.createdAt ?? ""),
+  };
+}
+
+/** Admin: list all support tickets created through the contact form. */
+export async function getTickets(): Promise<ApiEnvelope<AdminTicket[]>> {
+  const res = await api.get<ApiEnvelope<unknown[]>>("/admin/tickets");
+  const rows = Array.isArray(res.data) ? res.data : [];
+  return {
+    ...res,
+    data: rows.map((row) => mapTicket(row as Record<string, unknown>)),
+  };
+}
+
+/** Admin: move a ticket through open → in-progress → closed. */
+export async function updateTicketStatus(
+  id: string,
+  status: AdminTicket["status"],
+): Promise<ApiEnvelope<AdminTicket>> {
+  const res = await api.patch<ApiEnvelope<Record<string, unknown>>>(
+    `/admin/tickets/${id}`,
+    { status },
+  );
+  return { ...res, data: mapTicket(res.data ?? {}) };
+}
