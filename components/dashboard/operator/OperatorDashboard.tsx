@@ -5,11 +5,13 @@ import {
   CalendarClock,
   ClipboardList,
   Search,
+  Stethoscope,
 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import { AnalyticsPanel } from "@/components/dashboard/operator/AnalyticsPanel";
+import { DoctorProfilePanel } from "@/components/dashboard/operator/DoctorProfilePanel";
 import { QueuePanel } from "@/components/dashboard/operator/QueuePanel";
 import { SchedulePanel } from "@/components/dashboard/operator/SchedulePanel";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -19,6 +21,7 @@ const TABS = [
   { key: "schedule", label: "Schedule & Slots", icon: CalendarClock },
   { key: "queue", label: "Patients Queue", icon: ClipboardList },
   { key: "analytics", label: "Analytics", icon: BarChart3 },
+  { key: "profile", label: "Doctor Profile", icon: Stethoscope },
 ] as const;
 
 /** Operator dashboard: schedule, patient queue and analytics. Prescribing
@@ -65,6 +68,7 @@ export function OperatorDashboard() {
       {active === "schedule" && <SchedulePanel />}
       {active === "queue" && <QueuePanel />}
       {active === "analytics" && <AnalyticsPanel />}
+      {active === "profile" && <DoctorProfilePanel />}
       {!TABS.some((item) => item.key === active) && (
         <EmptyState
           title="Section not found"

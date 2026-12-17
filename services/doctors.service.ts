@@ -281,6 +281,44 @@ const DEMO_REVIEWS: Review[] = [
   },
 ];
 
+export interface DoctorProfilePayload {
+  professionalName: string;
+  department: string;
+  qualifications: string[];
+  registrationNumber: string;
+  licenseDocuments: string[];
+  location: string;
+  consultationFee: number;
+  biography?: string;
+  experience?: number;
+}
+
+/**
+ * Operator: submit a doctor application (backend POST /doctors). The
+ * session's user is attached server-side; a duplicate application answers
+ * 409, which the profile panel turns into "update mode".
+ */
+export async function submitDoctorApplication(
+  payload: DoctorProfilePayload,
+): Promise<ApiEnvelope<{ id: string; verification: string }>> {
+  return api.post("/doctors", payload);
+}
+
+/**
+ * Operator: update their own doctor profile (backend PATCH /doctors/me).
+ * Note: any update resets verification to `pending` for renewed review —
+ * the backend never allows self-verification.
+ */
+export async function updateDoctorProfile(
+  payload: Partial<DoctorProfilePayload>,
+): Promise<ApiEnvelope<Doctor>> {
+  const res = await api.patch<ApiEnvelope<Record<string, unknown>>>(
+    "/doctors/me",
+    payload,
+  );
+  return { ...res, data: mapDoctor(res.data ?? {}) };
+}
+
 /** Patient reviews for a specialist (sample fallback when API is offline). */
 export async function getDoctorReviews(
   doctorId: string,

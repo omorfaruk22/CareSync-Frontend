@@ -101,6 +101,20 @@ export async function setHistoryConsent(
   return api.patch(`/appointments/${id}/history-consent`, { shareHistory });
 }
 
+/**
+ * Patient: best-effort symptom log saved alongside a booking so the
+ * specialist can see it (consent-gated) in the history dialog. Failures
+ * never block the booking/payment flow.
+ */
+export async function logSymptoms(symptoms: string): Promise<boolean> {
+  try {
+    await api.post("/records/symptoms", { symptoms });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export interface PatientHistory {
   patientName: string;
   medicalHistory?: string;

@@ -5,7 +5,9 @@ import {
   CalendarClock,
   FileText,
   LayoutDashboard,
+  LifeBuoy,
   Search,
+  Stethoscope,
   Users,
   Wallet,
   type LucideIcon,
@@ -48,6 +50,12 @@ export function dashboardNav(role: Role): DashboardNavItem[] {
           icon: Wallet,
           href: `${base}?tab=transactions`,
         },
+        {
+          tab: "tickets",
+          label: "Support Tickets",
+          icon: LifeBuoy,
+          href: `${base}?tab=tickets`,
+        },
       ];
     case "operator":
       return [
@@ -68,6 +76,12 @@ export function dashboardNav(role: Role): DashboardNavItem[] {
           label: "Analytics & Earnings",
           icon: BarChart3,
           href: `${base}?tab=analytics`,
+        },
+        {
+          tab: "profile",
+          label: "Doctor Profile",
+          icon: Stethoscope,
+          href: `${base}?tab=profile`,
         },
       ];
     default:
@@ -107,4 +121,6 @@ export const TAB_TITLES: Record<string, string> = {
   verification: "Doctor Verification",
   users: "Users & Roles",
   transactions: "Transaction Audit",
+  tickets: "Support Tickets",
+  profile: "Doctor Profile",
 };

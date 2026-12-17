@@ -3,6 +3,7 @@
 import {
   Activity,
   BadgeCheck,
+  LifeBuoy,
   ReceiptText,
   Search,
   Users,
@@ -11,6 +12,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import { OverviewPanel } from "@/components/dashboard/admin/OverviewPanel";
+import { TicketsPanel } from "@/components/dashboard/admin/TicketsPanel";
 import { TransactionsPanel } from "@/components/dashboard/admin/TransactionsPanel";
 import { UsersPanel } from "@/components/dashboard/admin/UsersPanel";
 import { VerificationPanel } from "@/components/dashboard/admin/VerificationPanel";
@@ -22,6 +24,7 @@ const TABS = [
   { key: "verification", label: "Doctor Verification", icon: BadgeCheck },
   { key: "users", label: "Users & Roles", icon: Users },
   { key: "transactions", label: "Transactions", icon: ReceiptText },
+  { key: "tickets", label: "Support Tickets", icon: LifeBuoy },
 ] as const;
 
 /** Admin dashboard: overview, verification, users and transaction audit. */
@@ -67,6 +70,7 @@ export function AdminDashboard() {
       {active === "verification" && <VerificationPanel />}
       {active === "users" && <UsersPanel />}
       {active === "transactions" && <TransactionsPanel />}
+      {active === "tickets" && <TicketsPanel />}
       {!TABS.some((item) => item.key === active) && (
         <EmptyState
           title="Section not found"
