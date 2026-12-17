@@ -115,7 +115,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const register = useCallback(async (payload: RegisterPayload): Promise<User> => {
-    const res = await api.post<ApiEnvelope<Partial<User>>>("/auth/register", payload);
+    // The backend expects its own role enum (`User` / `Operator`) and an
+    // `avatar` URL; the BFF forwards this body as-is to POST /auth/register.
+    const res = await api.post<ApiEnvelope<Partial<User>>>("/auth/register", {
+      name: payload.name,
+      email: payload.email,
+      password: payload.password,
+      role: payload.role === "operator" ? "Operator" : "User",
+      ...(payload.profileImage?.startsWith("http")
+        ? { avatar: payload.profileImage }
+        : {}),
+    });
     const created = mapUser(res.data ?? {});
     setUser(created);
     return created;

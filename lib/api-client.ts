@@ -1,18 +1,27 @@
 /**
  * Centralized API client for CareSync.
  *
- * Contract with the backend (documented in README.md):
- * - Base URL comes from NEXT_PUBLIC_API_URL (e.g. http://localhost:5000/api)
- * - Authentication uses an httpOnly session cookie set by the backend, so every
- *   request sends `credentials: "include"` — no tokens are stored in localStorage.
- * - Success payloads look like `{ success, message, data }`; lists also include
- *   `meta: { page, limit, total, totalPages }`.
- * - Errors look like `{ success: false, message, details? }`.
+ * Transport architecture (documented in README.md):
+ * - In the browser every request goes to the same-origin Next.js BFF
+ *   (`/api/*` route handlers). The BFF holds the backend JWT in an httpOnly
+ *   cookie and forwards it as `Authorization: Bearer …` — the browser never
+ *   sees or stores a token (no localStorage secrets).
+ * - On the server (generateMetadata etc.) requests go straight to
+ *   NEXT_PUBLIC_API_URL (e.g. http://localhost:5000/api).
+ * - A BFF response carrying `x-caresync-network-error: 1` means the backend
+ *   is unreachable and is surfaced as ApiError(status 0) so the labelled
+ *   offline/demo fallbacks keep working.
+ * - Success payloads look like `{ success, message, data }`; errors look
+ *   like `{ success: false, message, details? }`.
  */
 
-export const API_BASE = (
+const SERVER_API_BASE = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api"
 ).replace(/\/+$/, "");
+
+/** Server code hits the backend directly; the browser goes through `/api`. */
+export const API_BASE =
+  typeof window === "undefined" ? SERVER_API_BASE : "/api";
 
 /** Event fired globally when the backend answers 401 so auth state can reset. */
 export const UNAUTHORIZED_EVENT = "caresync:unauthorized";
@@ -79,16 +88,23 @@ export interface RequestOptions {
   headers?: Record<string, string>;
 }
 
-/** Build an absolute URL with query string for the given API path. */
+/** Build the request URL (absolute on the server, same-origin `/api` in the
+ *  browser) with query string for the given API path. */
 export function buildUrl(path: string, query?: QueryParams): string {
   const normalized = path.startsWith("/") ? path : `/${path}`;
-  const url = new URL(`${API_BASE}${normalized}`);
+  const params = new URLSearchParams();
   if (query) {
     for (const [key, value] of Object.entries(query)) {
       if (value === undefined || value === null || value === "") continue;
-      url.searchParams.set(key, String(value));
+      params.set(key, String(value));
     }
   }
+  const qs = params.toString();
+  if (API_BASE.startsWith("/")) {
+    return `${API_BASE}${normalized}${qs ? `?${qs}` : ""}`;
+  }
+  const url = new URL(`${API_BASE}${normalized}`);
+  if (qs) url.search = qs;
   return url.toString();
 }
 
@@ -156,6 +172,15 @@ export async function apiRequest<T>(
     } catch {
       payload = null;
     }
+  }
+
+  // The BFF could not reach the backend at all — treat it like an offline
+  // API so demo fallbacks and "backend not running" messaging engage.
+  if (response.headers.get("x-caresync-network-error") === "1") {
+    throw new ApiError(
+      "Unable to reach the CareSync API. Please make sure the backend is running and try again.",
+      0,
+    );
   }
 
   if (!response.ok) {
