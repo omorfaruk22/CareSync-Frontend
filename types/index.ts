@@ -93,6 +93,7 @@ export interface Appointment {
   mode: ConsultationMode;
   fee: number;
   status: AppointmentStatus;
+  attended?: boolean;
   payment?: Payment;
   symptoms?: string;
   medicalHistory?: string;

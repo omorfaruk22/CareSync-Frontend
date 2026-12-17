@@ -178,9 +178,10 @@ export function DashboardChrome({
                     user={user}
                     activeTab={activeTab}
                     onNavigate={() => {
-                      const closeButton = document.querySelector(
-                        "[data-sheet-close], button[aria-label='Close']",
-                      );
+                      const closeButton =
+                        document.querySelector<HTMLElement>(
+                          "button[aria-label='Close']",
+                        );
                       closeButton?.click();
                     }}
                   />
