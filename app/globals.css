@@ -1,0 +1,225 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* ---------------------------------------------------------------
+   CareSync Design System — Tailwind CSS v4 + shadcn/ui tokens
+   Brand: "Care Teal" — trustworthy healthcare identity
+----------------------------------------------------------------*/
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --radius: 0.75rem;
+
+  --background: #f6faf9;
+  --foreground: #0c1a20;
+
+  --card: #ffffff;
+  --card-foreground: #0c1a20;
+
+  --popover: #ffffff;
+  --popover-foreground: #0c1a20;
+
+  --primary: #0d9488;
+  --primary-foreground: #ffffff;
+
+  --secondary: #eef7f6;
+  --secondary-foreground: #0f3d3a;
+
+  --muted: #f1f5f4;
+  --muted-foreground: #5b6b73;
+
+  --accent: #e7f6f4;
+  --accent-foreground: #0f766e;
+
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+
+  --border: #e2eceb;
+  --input: #d5e4e2;
+  --ring: #0d9488;
+
+  --success: #16a34a;
+  --success-foreground: #ffffff;
+  --warning: #d97706;
+  --warning-foreground: #ffffff;
+  --info: #0284c7;
+  --info-foreground: #ffffff;
+
+  --chart-1: #0d9488;
+  --chart-2: #0284c7;
+  --chart-3: #7c3aed;
+  --chart-4: #f59e0b;
+  --chart-5: #e11d48;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0c1a20;
+}
+
+.dark {
+  --background: #071417;
+  --foreground: #e8f3f2;
+
+  --card: #0c1e21;
+  --card-foreground: #e8f3f2;
+
+  --popover: #0c1e21;
+  --popover-foreground: #e8f3f2;
+
+  --primary: #2dd4bf;
+  --primary-foreground: #04302c;
+
+  --secondary: #10292c;
+  --secondary-foreground: #d3e7e5;
+
+  --muted: #102427;
+  --muted-foreground: #93b3b0;
+
+  --accent: #12312f;
+  --accent-foreground: #99e5da;
+
+  --destructive: #f87171;
+  --destructive-foreground: #450a0a;
+
+  --border: #1a383b;
+  --input: #21454a;
+  --ring: #2dd4bf;
+
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --info: #38bdf8;
+
+  --chart-1: #2dd4bf;
+  --chart-2: #38bdf8;
+  --chart-3: #a78bfa;
+  --chart-4: #fbbf24;
+  --chart-5: #fb7185;
+
+  --sidebar: #0c1e21;
+  --sidebar-foreground: #e8f3f2;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --animate-shimmer: shimmer 1.8s ease-in-out infinite;
+
+  @keyframes shimmer {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.55;
+    }
+  }
+}
+
+@utility container-page {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 80rem;
+  padding-inline: 1rem;
+  @media (width >= 40rem) {
+    padding-inline: 1.5rem;
+  }
+  @media (width >= 64rem) {
+    padding-inline: 2rem;
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--primary) 25%, transparent);
+    color: var(--foreground);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Soft clinical gradient used in hero & CTA bands */
+  .care-gradient {
+    background:
+      radial-gradient(
+        1200px 500px at 8% -10%,
+        color-mix(in srgb, var(--primary) 22%, transparent),
+        transparent 60%
+      ),
+      radial-gradient(
+        900px 420px at 100% 0%,
+        color-mix(in srgb, #0284c7 16%, transparent),
+        transparent 55%
+      ),
+      linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--card) 92%, var(--primary) 8%),
+        var(--background)
+      );
+  }
+
+  .glass-card {
+    background: color-mix(in srgb, var(--card) 82%, transparent);
+    backdrop-filter: blur(12px);
+    border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  }
+}

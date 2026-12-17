@@ -1,0 +1,188 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { Download, Wallet } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { DemoNotice } from "@/components/shared/DemoNotice";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { Pagination } from "@/components/shared/Pagination";
+import { StatusBadge } from "@/components/shared/StatusBadge";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SITE } from "@/constants/site";
+import { formatBdt, formatDate } from "@/lib/utils";
+import { getMyPayments } from "@/services/payments.service";
+import type { Payment } from "@/types";
+
+/** Build a standalone printable receipt (HTML) and download it. */
+function downloadReceipt(payment: Payment) {
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Receipt ${payment.transactionId}</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; color: #0c1a20; margin: 40px; }
+  .card { max-width: 640px; margin: auto; border: 1px solid #e2eceb; border-radius: 12px; padding: 32px; }
+  h1 { font-size: 20px; color: #0d9488; margin: 0 0 4px; }
+  .muted { color: #5b6b73; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+  td { padding: 10px 0; border-bottom: 1px solid #e2eceb; font-size: 14px; }
+  td:last-child { text-align: right; font-weight: bold; }
+  .status { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #e7f6f4; color: #0f766e; font-size: 12px; font-weight: bold; text-transform: uppercase; }
+  .foot { margin-top: 24px; font-size: 12px; color: #5b6b73; }
+  @media print { .card { border: none; } }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>${SITE.name} — Payment Receipt</h1>
+    <p class="muted">${SITE.tagline}</p>
+    <p><span class="status">${payment.status}</span></p>
+    <table>
+      <tr><td>Transaction ID</td><td>${payment.transactionId}</td></tr>
+      <tr><td>Booking reference</td><td>${payment.bookingRef}</td></tr>
+      <tr><td>Amount</td><td>${formatBdt(payment.amount)} ${payment.currency ?? "BDT"}</td></tr>
+      <tr><td>Method</td><td>${payment.method ?? "SSLCommerz / Stripe"}</td></tr>
+      <tr><td>Date</td><td>${formatDate(payment.paidAt ?? payment.createdAt)}</td></tr>
+    </table>
+    <p class="foot">Generated on ${formatDate(new Date().toISOString())}. This receipt reflects backend-verified payment status.</p>
+  </div>
+</body>
+</html>`;
+
+  const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `caresync-receipt-${payment.transactionId}.html`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+  toast.success("Receipt downloaded.");
+}
+
+function PaymentRowSkeleton() {
+  return (
+    <div className="space-y-2 rounded-xl border bg-card p-4">
+      <Skeleton className="h-4 w-1/3" />
+      <Skeleton className="h-4 w-1/2" />
+      <Skeleton className="h-4 w-2/3" />
+    </div>
+  );
+}
+
+/** Patient payment history with downloadable receipts. */
+export function PaymentsPanel() {
+  const [page, setPage] = useState(1);
+
+  const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
+    queryKey: ["payments", "me", page],
+    queryFn: () => getMyPayments(page, 10),
+  });
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">
+          All transactions processed through SSLCommerz / Stripe. Statuses are
+          backend-verified.
+        </p>
+        {data?.meta?.demo && <DemoNotice />}
+      </div>
+
+      {isLoading ? (
+        <div className="space-y-3">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <PaymentRowSkeleton key={index} />
+          ))}
+        </div>
+      ) : isError ? (
+        <ErrorState
+          message={
+            error instanceof Error
+              ? error.message
+              : "Payment history could not be loaded."
+          }
+          onRetry={() => void refetch()}
+          retrying={isFetching}
+        />
+      ) : data && data.data.length > 0 ? (
+        <>
+          <div className="rounded-xl border bg-card shadow-sm">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Transaction ID</TableHead>
+                  <TableHead>Booking ref</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead className="text-right">Receipt</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.data.map((payment) => (
+                  <TableRow key={payment.id}>
+                    <TableCell className="font-mono text-xs sm:text-sm">
+                      {payment.transactionId}
+                    </TableCell>
+                    <TableCell className="font-medium">
+                      {payment.bookingRef}
+                    </TableCell>
+                    <TableCell className="font-semibold">
+                      {formatBdt(payment.amount)}
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge status={payment.status} />
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {formatDate(payment.paidAt ?? payment.createdAt)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => downloadReceipt(payment)}
+                      >
+                        <Download className="h-4 w-4" />
+                        Download
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+
+          <Pagination
+            page={data.meta.page}
+            totalPages={data.meta.totalPages}
+            total={data.meta.total}
+            onPageChange={setPage}
+          />
+        </>
+      ) : (
+        <EmptyState
+          icon={Wallet}
+          title="No payments yet"
+          description="Once you complete a booking, every transaction and downloadable receipt will appear here."
+          actionLabel="Browse specialists"
+          actionHref="/find-specialists"
+        />
+      )}
+    </div>
+  );
+}
