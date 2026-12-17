@@ -44,6 +44,8 @@ export interface Clinic {
 
 export interface Doctor {
   id: string;
+  /** Backend user account behind this profile (admin actions only). */
+  userId?: string;
   name: string;
   specialty: string;
   department?: string;
@@ -94,6 +96,8 @@ export interface Appointment {
   fee: number;
   status: AppointmentStatus;
   attended?: boolean;
+  /** Patient consent for per-appointment history sharing (backend flag). */
+  shareHistory?: boolean;
   payment?: Payment;
   symptoms?: string;
   medicalHistory?: string;

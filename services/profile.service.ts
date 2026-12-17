@@ -1,4 +1,5 @@
 import { api, ApiEnvelope } from "@/lib/api-client";
+import { mapUser } from "@/lib/mappers";
 import type { User } from "@/types";
 
 export interface ProfilePayload {
@@ -8,11 +9,15 @@ export interface ProfilePayload {
   avatar?: string;
 }
 
-/** Update the authenticated user's profile. */
+/** Update the authenticated user's profile (backend: PATCH /users/me). */
 export async function updateProfile(
   payload: ProfilePayload,
 ): Promise<ApiEnvelope<User>> {
-  return api.patch<ApiEnvelope<User>>("/profile", payload);
+  const res = await api.patch<ApiEnvelope<Record<string, unknown>>>(
+    "/users/me",
+    payload,
+  );
+  return { ...res, data: mapUser(res.data ?? {}) };
 }
 
 /**

@@ -5,5 +5,10 @@ import type { ContactPayload, SupportTicket } from "@/types";
 export async function submitContact(
   payload: ContactPayload,
 ): Promise<ApiEnvelope<SupportTicket>> {
-  return api.post<ApiEnvelope<SupportTicket>>("/contact", payload);
+  const res = await api.post<ApiEnvelope<{ id?: string }>>(
+    "/contact",
+    payload,
+  );
+  const id = res.data?.id ?? "";
+  return { ...res, data: { id, ticketId: id } };
 }

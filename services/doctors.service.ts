@@ -1,5 +1,13 @@
 import { api, ApiEnvelope, ApiError, type Paginated, type QueryParams } from "@/lib/api-client";
 import { DEMO_DOCTORS } from "@/lib/demo-data";
+import {
+  docId,
+  mapDoctor,
+  mapReview,
+  mapSlot,
+  paginate,
+  slugify,
+} from "@/lib/mappers";
 import type { Doctor, Review, Slot } from "@/types";
 
 /** Sorting options supported by the catalog. */
@@ -7,7 +15,6 @@ export type DoctorSort =
   | "rating"
   | "fee-asc"
   | "fee-desc"
-  | "experience"
   | "name";
 
 export interface DoctorQuery {
@@ -28,14 +35,37 @@ function backendSort(sort?: DoctorSort): string | undefined {
       return "fee_asc";
     case "fee-desc":
       return "fee_desc";
-    case "experience":
-      return "experience";
     case "name":
       return "name";
     case "rating":
     default:
       return "rating";
   }
+}
+
+/**
+ * The catalog filters by department *slug* (URL-friendly) while the backend
+ * expects the department's ObjectId. Resolve slug → id with a short-lived
+ * module cache so repeated searches don't refetch the directory.
+ */
+let departmentIdCache: Map<string, string> | null = null;
+
+async function resolveDepartmentId(slug: string): Promise<string> {
+  if (!departmentIdCache) {
+    const res = await api.get<ApiEnvelope<Record<string, unknown>[]>>(
+      "/departments",
+    );
+    departmentIdCache = new Map();
+    for (const raw of res.data ?? []) {
+      const name = typeof raw.name === "string" ? raw.name : "";
+      if (name) departmentIdCache.set(slugify(name), docId(raw));
+    }
+  }
+  const id = departmentIdCache.get(slug);
+  if (!id) {
+    throw new ApiError(`The department filter "${slug}" was not found.`, 400);
+  }
+  return id;
 }
 
 function matchesDemoFilters(doctor: Doctor, query: DoctorQuery): boolean {
@@ -82,11 +112,6 @@ function demoDoctorList(query: DoctorQuery): Paginated<Doctor> {
     case "name":
       rows = [...rows].sort((a, b) => a.name.localeCompare(b.name));
       break;
-    case "experience":
-      rows = [...rows].sort(
-        (a, b) => (b.experienceYears ?? 0) - (a.experienceYears ?? 0),
-      );
-      break;
     default:
       rows = [...rows].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
   }
@@ -114,19 +139,45 @@ function demoDoctorList(query: DoctorQuery): Paginated<Doctor> {
 export async function getDoctors(
   query: DoctorQuery = {},
 ): Promise<Paginated<Doctor>> {
-  const params: QueryParams = {
-    search: query.search,
-    department: query.department,
-    minFee: query.minFee,
-    maxFee: query.maxFee,
-    location: query.location,
-    sort: backendSort(query.sort),
-    page: query.page,
-    limit: query.limit,
-  };
-
   try {
-    return await api.get<Paginated<Doctor>>("/doctors", { query: params });
+    const params: QueryParams = {
+      search: query.search,
+      department: query.department
+        ? await resolveDepartmentId(query.department)
+        : undefined,
+      minFee: query.minFee,
+      maxFee: query.maxFee,
+      location: query.location,
+      sort: backendSort(query.sort),
+      page: query.page,
+      limit: query.limit,
+    };
+
+    // Backend responds with `{ doctors, pagination }` — map it onto the
+    // frontend's `{ data, meta }` envelope.
+    const res = await api.get<
+      ApiEnvelope<{
+        doctors: Record<string, unknown>[];
+        pagination: {
+          total: number;
+          page: number;
+          pageSize: number;
+          totalPages: number;
+        };
+      }>
+    >("/doctors", { query: params });
+
+    const rows = (res.data?.doctors ?? []).map(mapDoctor);
+    const pagination = res.data?.pagination;
+    return {
+      data: rows,
+      meta: {
+        page: pagination?.page ?? query.page ?? 1,
+        limit: Math.max(1, pagination?.pageSize ?? query.limit ?? rows.length),
+        total: pagination?.total ?? rows.length,
+        totalPages: pagination?.totalPages ?? 1,
+      },
+    };
   } catch (error) {
     if (error instanceof ApiError && error.isNetworkError) {
       return demoDoctorList(query);
@@ -138,9 +189,12 @@ export async function getDoctors(
 /** Top-rated verified doctors for the homepage. */
 export async function getFeaturedDoctors(limit = 6): Promise<Paginated<Doctor>> {
   try {
-    return await api.get<Paginated<Doctor>>("/doctors/featured", {
-      query: { limit },
-    });
+    const res = await api.get<ApiEnvelope<Record<string, unknown>[]>>(
+      "/doctors/featured",
+      { query: { limit } },
+    );
+    const rows = (res.data ?? []).map(mapDoctor);
+    return paginate(rows, 1, limit);
   } catch (error) {
     if (error instanceof ApiError && error.isNetworkError) {
       const rows = [...DEMO_DOCTORS]
@@ -163,7 +217,10 @@ function demoDoctor(id: string): Doctor | undefined {
 /** Single doctor profile. */
 export async function getDoctor(id: string): Promise<ApiEnvelope<Doctor>> {
   try {
-    return await api.get<ApiEnvelope<Doctor>>(`/doctors/${id}`);
+    const res = await api.get<ApiEnvelope<Record<string, unknown>>>(
+      `/doctors/${id}`,
+    );
+    return { ...res, data: mapDoctor(res.data ?? {}) };
   } catch (error) {
     if (error instanceof ApiError && error.isNetworkError) {
       const found = demoDoctor(id);
@@ -177,14 +234,23 @@ export async function getDoctor(id: string): Promise<ApiEnvelope<Doctor>> {
   }
 }
 
-/** Available consultation slots for a doctor on a given date. */
+/**
+ * Available consultation slots for a doctor on a given date.
+ * The backend exposes `GET /slots/available?doctor=…` (no date filter and
+ * strict query validation), so the date is applied client-side.
+ */
 export async function getDoctorSlots(
   doctorId: string,
   date: string,
 ): Promise<Paginated<Slot>> {
-  return api.get<Paginated<Slot>>(`/doctors/${doctorId}/slots`, {
-    query: { date },
-  });
+  const res = await api.get<ApiEnvelope<Record<string, unknown>[]>>(
+    "/slots/available",
+    { query: { doctor: doctorId } },
+  );
+  const rows = (res.data ?? [])
+    .map(mapSlot)
+    .filter((slot) => slot.date === date && !slot.isBooked);
+  return paginate(rows, 1, Math.max(1, rows.length));
 }
 
 /** Clearly-labelled sample reviews shown only while the backend is offline. */
@@ -220,7 +286,11 @@ export async function getDoctorReviews(
   doctorId: string,
 ): Promise<ApiEnvelope<Review[]>> {
   try {
-    return await api.get<ApiEnvelope<Review[]>>(`/doctors/${doctorId}/reviews`);
+    // Backend route: GET /reviews/doctor/:id → raw review documents.
+    const res = await api.get<ApiEnvelope<Record<string, unknown>[]>>(
+      `/reviews/doctor/${doctorId}`,
+    );
+    return { ...res, data: (res.data ?? []).map(mapReview) };
   } catch (error) {
     if (error instanceof ApiError && error.isNetworkError) {
       return { data: DEMO_REVIEWS, demo: true };
