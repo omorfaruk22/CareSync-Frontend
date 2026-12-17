@@ -178,7 +178,6 @@ export function Navbar() {
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
-                  variant="destructive"
                   onSelect={(event) => {
                     event.preventDefault();
                     void handleLogout();
