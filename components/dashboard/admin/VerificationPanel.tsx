@@ -134,7 +134,6 @@ export function VerificationPanel() {
   const queryClient = useQueryClient();
   const [view, setView] = useState<"pending" | "specialists">("pending");
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
-  const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
   const pendingQuery = useQuery({
@@ -157,7 +156,6 @@ export function VerificationPanel() {
         await reviewDoctor(
           pendingAction.application.id,
           pendingAction.action,
-          note || undefined,
         );
         toast.success(
           pendingAction.action === "approve"
@@ -166,7 +164,7 @@ export function VerificationPanel() {
         );
       } else {
         await toggleDoctorSuspension(
-          pendingAction.application.id,
+          pendingAction.application.userId ?? pendingAction.application.id,
           pendingAction.suspended,
         );
         toast.success(
@@ -176,7 +174,6 @@ export function VerificationPanel() {
         );
       }
       setPendingAction(null);
-      setNote("");
       await queryClient.invalidateQueries({ queryKey: ["admin", "doctors"] });
       await queryClient.invalidateQueries({ queryKey: ["doctors"] });
     } catch (error) {
@@ -395,7 +392,6 @@ export function VerificationPanel() {
         onOpenChange={(open) => {
           if (!busy && !open) {
             setPendingAction(null);
-            setNote("");
           }
         }}
       >
@@ -416,31 +412,11 @@ export function VerificationPanel() {
             </DialogDescription>
           </DialogHeader>
 
-          {pendingAction?.type === "review" && (
-            <div className="space-y-2">
-              <label
-                htmlFor="review-note"
-                className="text-sm font-medium"
-              >
-                Note to applicant (optional)
-              </label>
-              <textarea
-                id="review-note"
-                rows={3}
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-                placeholder="e.g. License document is clear — approved."
-                className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-              />
-            </div>
-          )}
-
           <DialogFooter>
             <Button
               variant="outline"
               onClick={() => {
                 setPendingAction(null);
-                setNote("");
               }}
               disabled={busy}
             >

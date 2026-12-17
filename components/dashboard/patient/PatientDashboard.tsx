@@ -1,21 +1,23 @@
 "use client";
 
-import { CalendarCheck, Wallet, Search } from "lucide-react";
+import { CalendarCheck, FileText, Search, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import { AppointmentsPanel } from "@/components/dashboard/patient/AppointmentsPanel";
 import { PaymentsPanel } from "@/components/dashboard/patient/PaymentsPanel";
+import { PrescriptionsPanel } from "@/components/dashboard/operator/PrescriptionsPanel";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { cn } from "@/lib/utils";
 
 const TABS = [
   { key: "appointments", label: "My Appointments", icon: CalendarCheck },
   { key: "payments", label: "Payment History", icon: Wallet },
+  { key: "prescriptions", label: "Prescriptions", icon: FileText },
   { key: "find", label: "Find Specialists", icon: Search },
 ] as const;
 
-/** Patient dashboard: appointments + payment history tabs. */
+/** Patient dashboard: appointments, payments and prescriptions tabs. */
 export function PatientDashboard() {
   const searchParams = useSearchParams();
   const tab = searchParams.get("tab") ?? "appointments";
@@ -64,6 +66,7 @@ export function PatientDashboard() {
 
       {active === "appointments" && <AppointmentsPanel />}
       {active === "payments" && <PaymentsPanel />}
+      {active === "prescriptions" && <PrescriptionsPanel />}
       {!TABS.some((item) => item.key === active) && (
         <EmptyState
           title="Section not found"

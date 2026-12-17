@@ -4,14 +4,12 @@ import {
   BarChart3,
   CalendarClock,
   ClipboardList,
-  FileText,
   Search,
 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import { AnalyticsPanel } from "@/components/dashboard/operator/AnalyticsPanel";
-import { PrescriptionsPanel } from "@/components/dashboard/operator/PrescriptionsPanel";
 import { QueuePanel } from "@/components/dashboard/operator/QueuePanel";
 import { SchedulePanel } from "@/components/dashboard/operator/SchedulePanel";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -20,11 +18,12 @@ import { cn } from "@/lib/utils";
 const TABS = [
   { key: "schedule", label: "Schedule & Slots", icon: CalendarClock },
   { key: "queue", label: "Patients Queue", icon: ClipboardList },
-  { key: "prescriptions", label: "Prescriptions", icon: FileText },
   { key: "analytics", label: "Analytics", icon: BarChart3 },
 ] as const;
 
-/** Operator dashboard: schedule, queue, prescriptions and analytics. */
+/** Operator dashboard: schedule, patient queue and analytics. Prescribing
+ *  happens from the queue (digital prescription dialog); issued scripts are
+ *  read by patients from their own dashboard. */
 export function OperatorDashboard() {
   const searchParams = useSearchParams();
   const tab = searchParams.get("tab") ?? "schedule";
@@ -65,7 +64,6 @@ export function OperatorDashboard() {
 
       {active === "schedule" && <SchedulePanel />}
       {active === "queue" && <QueuePanel />}
-      {active === "prescriptions" && <PrescriptionsPanel />}
       {active === "analytics" && <AnalyticsPanel />}
       {!TABS.some((item) => item.key === active) && (
         <EmptyState

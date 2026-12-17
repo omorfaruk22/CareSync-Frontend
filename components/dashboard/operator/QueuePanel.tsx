@@ -32,7 +32,6 @@ import { formatDate, getInitials } from "@/lib/utils";
 import {
   getPatientHistory,
   getScheduleQueue,
-  markAttendance,
   updateAppointmentProgress,
   type PatientHistory,
 } from "@/services/appointments.service";
@@ -82,7 +81,7 @@ function HistoryDialog({
 }) {
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["patient-history", appointment?.id],
-    queryFn: () => getPatientHistory(appointment!.id),
+    queryFn: () => getPatientHistory(appointment!),
     enabled: open && Boolean(appointment?.id),
   });
 
@@ -552,9 +551,9 @@ export function QueuePanel() {
         <div className="space-y-3">
           {appointments.map((appointment) => {
             const busy = busyId === appointment.id;
-            const canStart =
-              appointment.status === "pending" ||
-              appointment.status === "confirmed";
+            // The backend only allows Confirmed (paid) appointments to
+            // move into In-Progress.
+            const canStart = appointment.status === "confirmed";
             const canComplete = appointment.status === "in-progress";
 
             return (
@@ -630,28 +629,6 @@ export function QueuePanel() {
                   >
                     <History className="h-4 w-4" />
                     Medical history
-                  </Button>
-
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      void runAction(
-                        appointment,
-                        () =>
-                          markAttendance(
-                            appointment.id,
-                            !(appointment as { attended?: boolean }).attended,
-                          ),
-                        "Attendance updated.",
-                      )
-                    }
-                    disabled={busy}
-                  >
-                    <UserCheck className="h-4 w-4" />
-                    {(appointment as { attended?: boolean }).attended
-                      ? "Attended ✓"
-                      : "Mark attendance"}
                   </Button>
 
                   {canStart && (

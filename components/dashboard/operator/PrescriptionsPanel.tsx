@@ -10,11 +10,12 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SITE } from "@/constants/site";
 import { formatDate } from "@/lib/utils";
+import { useAuth } from "@/providers/AuthProvider";
 import { getMyPrescriptions } from "@/services/prescriptions.service";
 import type { Prescription } from "@/types";
 
 /** Download prescription + consultation notes as a standalone HTML file. */
-function downloadNotes(prescription: Prescription) {
+function downloadNotes(prescription: Prescription, patientLabel: string) {
   const rows = prescription.medicines
     .map(
       (medicine) => `<tr>
@@ -31,7 +32,7 @@ function downloadNotes(prescription: Prescription) {
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>Prescription — ${prescription.patientName}</title>
+<title>Prescription — ${patientLabel}</title>
 <style>
   body { font-family: Arial, Helvetica, sans-serif; color: #0c1a20; margin: 40px; }
   .card { max-width: 720px; margin: auto; border: 1px solid #e2eceb; border-radius: 12px; padding: 32px; }
@@ -50,7 +51,7 @@ function downloadNotes(prescription: Prescription) {
     <h1>${SITE.name} — Digital Prescription</h1>
     <p class="muted">Issued ${formatDate(prescription.issuedAt)}</p>
     <table>
-      <tr><th>Patient</th><td>${prescription.patientName}</td></tr>
+      <tr><th>Patient</th><td>${patientLabel}</td></tr>
       <tr><th>Prescriber</th><td>${prescription.doctorName}</td></tr>
       <tr><th>Diagnosis</th><td>${prescription.diagnosis ?? "—"}</td></tr>
     </table>
@@ -79,8 +80,9 @@ function downloadNotes(prescription: Prescription) {
   toast.success("Consultation notes downloaded.");
 }
 
-/** Operator prescriptions list with downloadable notes. */
+/** Patient prescriptions list with downloadable consultation notes. */
 export function PrescriptionsPanel() {
+  const { user } = useAuth();
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ["prescriptions", "me"],
     queryFn: () => getMyPrescriptions(),
@@ -120,10 +122,10 @@ export function PrescriptionsPanel() {
     return (
       <EmptyState
         icon={FileText}
-        title="No prescriptions issued yet"
-        description="Write a prescription from the Patients Queue after a consultation — issued prescriptions appear here for download."
-        actionLabel="Open patients queue"
-        actionHref="/dashboard/operator?tab=queue"
+        title="No prescriptions yet"
+        description="Prescriptions your specialist issues after a consultation appear here for download."
+        actionLabel="Find a specialist"
+        actionHref="/find-specialists"
       />
     );
   }
@@ -137,7 +139,9 @@ export function PrescriptionsPanel() {
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="font-semibold">{prescription.patientName}</p>
+              <p className="font-semibold">
+                {prescription.patientName || user?.name || "You"}
+              </p>
               <p className="text-sm text-muted-foreground">
                 {prescription.diagnosis ?? "Diagnosis not recorded"} ·{" "}
                 {formatDate(prescription.issuedAt)}
@@ -146,7 +150,12 @@ export function PrescriptionsPanel() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => downloadNotes(prescription)}
+              onClick={() =>
+                downloadNotes(
+                  prescription,
+                  prescription.patientName || user?.name || "You",
+                )
+              }
             >
               <Download className="h-4 w-4" />
               Download notes

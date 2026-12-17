@@ -36,7 +36,6 @@ const SORT_OPTIONS: { value: DoctorSort; label: string }[] = [
   { value: "rating", label: "Top rated" },
   { value: "fee-asc", label: "Fee: low to high" },
   { value: "fee-desc", label: "Fee: high to low" },
-  { value: "experience", label: "Most experienced" },
   { value: "name", label: "Name (A–Z)" },
 ];
 

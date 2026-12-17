@@ -112,11 +112,15 @@ export function AnalyticsPanel() {
         <StatCard
           icon={TrendingUp}
           label="Completed appointments"
-          value={String(stats?.completedAppointments ?? 0)}
+          value={
+            stats?.completedAppointments !== undefined
+              ? String(stats.completedAppointments)
+              : "—"
+          }
           hint={
             stats?.pendingAppointments !== undefined
               ? `${stats.pendingAppointments} still pending`
-              : "Consultations finished to date"
+              : "Not tracked by the backend aggregation"
           }
         />
       </div>

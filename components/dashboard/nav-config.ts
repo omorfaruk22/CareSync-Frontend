@@ -64,12 +64,6 @@ export function dashboardNav(role: Role): DashboardNavItem[] {
           href: `${base}?tab=queue`,
         },
         {
-          tab: "prescriptions",
-          label: "Prescriptions",
-          icon: FileText,
-          href: `${base}?tab=prescriptions`,
-        },
-        {
           tab: "analytics",
           label: "Analytics & Earnings",
           icon: BarChart3,
@@ -89,6 +83,12 @@ export function dashboardNav(role: Role): DashboardNavItem[] {
           label: "Payment History",
           icon: Wallet,
           href: `${base}?tab=payments`,
+        },
+        {
+          tab: "prescriptions",
+          label: "Prescriptions",
+          icon: FileText,
+          href: `${base}?tab=prescriptions`,
         },
         { tab: "find", label: "Find Specialists", icon: Search, href: "/find-specialists" },
       ];

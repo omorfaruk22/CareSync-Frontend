@@ -7,6 +7,8 @@ import {
   CreditCard,
   Loader2,
   MonitorPlay,
+  ShieldCheck,
+  ShieldOff,
   Stethoscope,
   XCircle,
 } from "lucide-react";
@@ -34,6 +36,7 @@ import { formatBdt, formatDate, getInitials } from "@/lib/utils";
 import {
   cancelAppointment,
   getMyAppointments,
+  setHistoryConsent,
 } from "@/services/appointments.service";
 import { initiatePayment } from "@/services/payments.service";
 import type { Appointment } from "@/types";
@@ -79,6 +82,7 @@ export function AppointmentsPanel() {
   const [cancelling, setCancelling] = useState<Appointment | null>(null);
   const [cancelBusy, setCancelBusy] = useState(false);
   const [payingId, setPayingId] = useState<string | null>(null);
+  const [consentBusyId, setConsentBusyId] = useState<string | null>(null);
 
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ["appointments", "me"],
@@ -133,6 +137,29 @@ export function AppointmentsPanel() {
       );
     } finally {
       setPayingId(null);
+    }
+  }
+
+  /** Grant/revoke the consent operators need before viewing history. */
+  async function handleConsent(appointment: Appointment) {
+    setConsentBusyId(appointment.id);
+    try {
+      const next = !appointment.shareHistory;
+      await setHistoryConsent(appointment.id, next);
+      toast.success(
+        next
+          ? "Your specialist can now view your medical history for this appointment."
+          : "History sharing revoked for this appointment.",
+      );
+      await queryClient.invalidateQueries({ queryKey: ["appointments", "me"] });
+    } catch (consentError) {
+      toast.error(
+        consentError instanceof Error
+          ? consentError.message
+          : "Could not update history sharing.",
+      );
+    } finally {
+      setConsentBusyId(null);
     }
   }
 
@@ -206,9 +233,11 @@ export function AppointmentsPanel() {
                       <p className="truncate font-semibold">
                         {appointment.doctor.name}
                       </p>
-                      <p className="truncate text-sm text-primary">
-                        {appointment.doctor.specialty}
-                      </p>
+                      {appointment.doctor.specialty && (
+                        <p className="truncate text-sm text-primary">
+                          {appointment.doctor.specialty}
+                        </p>
+                      )}
                       {appointment.doctor.clinic && (
                         <p className="truncate text-xs text-muted-foreground">
                           {appointment.doctor.clinic}
@@ -225,7 +254,10 @@ export function AppointmentsPanel() {
                     <dt className="text-xs text-muted-foreground">Date & time</dt>
                     <dd className="mt-0.5 font-medium">
                       {formatDate(appointment.slot?.date)} ·{" "}
-                      {appointment.slot?.startTime} – {appointment.slot?.endTime}
+                      {appointment.slot?.startTime}
+                      {appointment.slot?.endTime
+                        ? ` – ${appointment.slot.endTime}`
+                        : ""}
                     </dd>
                   </div>
                   <div>
@@ -291,6 +323,32 @@ export function AppointmentsPanel() {
                     >
                       <XCircle className="h-4 w-4" />
                       Cancel appointment
+                    </Button>
+                  )}
+
+                  {appointment.status !== "cancelled" && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className={
+                        appointment.shareHistory
+                          ? "text-primary"
+                          : "text-muted-foreground"
+                      }
+                      disabled={consentBusyId === appointment.id}
+                      onClick={() => void handleConsent(appointment)}
+                      title="Allow your specialist to view your symptom logs and past prescriptions for this consultation"
+                    >
+                      {consentBusyId === appointment.id ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : appointment.shareHistory ? (
+                        <ShieldCheck className="h-4 w-4" />
+                      ) : (
+                        <ShieldOff className="h-4 w-4" />
+                      )}
+                      {appointment.shareHistory
+                        ? "History sharing on"
+                        : "Share my history"}
                     </Button>
                   )}
 
