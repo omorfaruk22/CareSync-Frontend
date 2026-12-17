@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { ReceiptText, Search } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { DemoNotice } from "@/components/shared/DemoNotice";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -40,10 +40,6 @@ export function TransactionsPanel() {
 
   const debouncedSearch = useDebounce(search, 400);
 
-  useEffect(() => {
-    setPage(1);
-  }, [debouncedSearch, status]);
-
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ["admin", "transactions", debouncedSearch, status, page],
     queryFn: () =>
@@ -61,7 +57,10 @@ export function TransactionsPanel() {
           <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
             placeholder="Search transaction or booking reference…"
             aria-label="Search transactions"
             className="pl-9"
@@ -69,7 +68,10 @@ export function TransactionsPanel() {
         </div>
         <Select
           value={status}
-          onValueChange={(value) => setStatus(value as StatusFilter)}
+          onValueChange={(value) => {
+            setStatus(value as StatusFilter);
+            setPage(1);
+          }}
         >
           <SelectTrigger className="w-full sm:w-44" aria-label="Filter by status">
             <SelectValue />

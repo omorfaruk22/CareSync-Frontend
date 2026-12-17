@@ -6,7 +6,6 @@ import { Building2, MapPin, Phone } from "lucide-react";
 import { DemoNotice } from "@/components/shared/DemoNotice";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DEPARTMENTS } from "@/constants/departments";
 import { getClinics } from "@/services/departments.service";

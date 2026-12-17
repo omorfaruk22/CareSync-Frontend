@@ -49,7 +49,7 @@ export function GoogleButton({
     try {
       const url = new URL("/auth/google", API_BASE);
       if (next && next.startsWith("/")) url.searchParams.set("next", next);
-      window.location.href = url.toString();
+      window.location.assign(url.toString());
     } catch {
       setRedirecting(false);
       toast.error(

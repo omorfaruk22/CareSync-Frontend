@@ -96,11 +96,6 @@ export function DoctorCatalog() {
   const debouncedMinFee = useDebounce(minFee, 600);
   const debouncedMaxFee = useDebounce(maxFee, 600);
 
-  // Any filter change returns the user to page one.
-  useEffect(() => {
-    setPage(1);
-  }, [debouncedSearch, department, debouncedLocation, debouncedMinFee, debouncedMaxFee, sort]);
-
   const numericMin = Number(debouncedMinFee);
   const numericMax = Number(debouncedMaxFee);
 
@@ -200,7 +195,7 @@ export function DoctorCatalog() {
           {/* Department */}
           <div className="space-y-2">
             <Label htmlFor="filter-department">Department</Label>
-            <Select value={department} onValueChange={setDepartment}>
+            <Select value={department} onValueChange={(value) => { setDepartment(value); setPage(1); }}>
               <SelectTrigger id="filter-department" className="w-full">
                 <SelectValue placeholder="All departments" />
               </SelectTrigger>
@@ -223,7 +218,7 @@ export function DoctorCatalog() {
               <Input
                 id="filter-location"
                 value={location}
-                onChange={(event) => setLocation(event.target.value)}
+                onChange={(event) => { setLocation(event.target.value); setPage(1); }}
                 placeholder="e.g. Dhaka"
                 className="pl-9"
               />
@@ -240,7 +235,7 @@ export function DoctorCatalog() {
                 min={0}
                 aria-label="Minimum fee"
                 value={minFee}
-                onChange={(event) => setMinFee(event.target.value)}
+                onChange={(event) => { setMinFee(event.target.value); setPage(1); }}
                 placeholder="Min"
               />
               <span className="text-muted-foreground">–</span>
@@ -250,7 +245,7 @@ export function DoctorCatalog() {
                 min={0}
                 aria-label="Maximum fee"
                 value={maxFee}
-                onChange={(event) => setMaxFee(event.target.value)}
+                onChange={(event) => { setMaxFee(event.target.value); setPage(1); }}
                 placeholder="Max"
               />
             </div>
@@ -276,7 +271,7 @@ export function DoctorCatalog() {
             <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => { setSearch(event.target.value); setPage(1); }}
               placeholder="Search by name, condition or specialty (e.g. migraine, cardiologist)"
               aria-label="Search specialists"
               className="h-11 pl-9"
@@ -285,7 +280,7 @@ export function DoctorCatalog() {
 
           <Select
             value={sort}
-            onValueChange={(value) => setSort(value as DoctorSort)}
+            onValueChange={(value) => { setSort(value as DoctorSort); setPage(1); }}
           >
             <SelectTrigger className="h-11 w-full sm:w-52" aria-label="Sort specialists">
               <SelectValue />

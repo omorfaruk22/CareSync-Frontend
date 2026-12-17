@@ -119,7 +119,7 @@ export function AppointmentsPanel() {
       const result = await initiatePayment(appointment.id);
       const paymentUrl = result.data?.paymentUrl;
       if (paymentUrl) {
-        window.location.href = paymentUrl;
+        window.location.assign(paymentUrl);
         return;
       }
       toast.error(
@@ -326,7 +326,9 @@ export function AppointmentsPanel() {
       {/* Cancellation confirmation — application dialog, never confirm() */}
       <Dialog
         open={Boolean(cancelling)}
-        onOpenChange={(open) => !cancelBusy && setCancelling(null)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && !cancelBusy) setCancelling(null);
+        }}
       >
         <DialogContent>
           <DialogHeader>

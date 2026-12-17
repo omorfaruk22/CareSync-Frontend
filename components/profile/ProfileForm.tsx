@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Camera, Loader2, Save, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
 import { RoleBadge } from "@/components/shared/RoleBadge";
@@ -109,6 +109,8 @@ export function ProfileForm() {
     }
   }
 
+  const watchedAvatar = useWatch({ control: form.control, name: "avatar" });
+
   if (isLoading || !user) {
     return (
       <div className="space-y-4">
@@ -125,8 +127,6 @@ export function ProfileForm() {
       </div>
     );
   }
-
-  const watchedAvatar = form.watch("avatar");
 
   return (
     <div className="space-y-6">

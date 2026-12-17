@@ -16,7 +16,6 @@ import { Logo } from "@/components/shared/Logo";
 import { RoleBadge } from "@/components/shared/RoleBadge";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -62,8 +61,7 @@ export function Navbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Close the mobile sheet whenever the route changes.
-  useEffect(() => setSheetOpen(false), [pathname]);
+  // Close the mobile sheet whenever the user clicks a navigation link.
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -229,6 +227,7 @@ export function Navbar() {
                   <Link
                     key={link.href}
                     href={link.href}
+                    onClick={() => setSheetOpen(false)}
                     className={cn(
                       "rounded-md px-3 py-2.5 text-base font-medium transition-colors",
                       isActive(link.href)
@@ -265,6 +264,7 @@ export function Navbar() {
                     </div>
                     <Link
                       href={dashHref}
+                      onClick={() => setSheetOpen(false)}
                       className="flex items-center gap-2 rounded-md px-3 py-2.5 text-sm font-medium hover:bg-accent"
                     >
                       <LayoutDashboard className="h-4 w-4" /> Dashboard
@@ -272,6 +272,7 @@ export function Navbar() {
                     {secondary && (
                       <Link
                         href={secondary.href}
+                        onClick={() => setSheetOpen(false)}
                         className="flex items-center gap-2 rounded-md px-3 py-2.5 text-sm font-medium hover:bg-accent"
                       >
                         <CalendarClock className="h-4 w-4" /> {secondary.label}
@@ -279,6 +280,7 @@ export function Navbar() {
                     )}
                     <Link
                       href="/profile"
+                      onClick={() => setSheetOpen(false)}
                       className="flex items-center gap-2 rounded-md px-3 py-2.5 text-sm font-medium hover:bg-accent"
                     >
                       <Settings className="h-4 w-4" /> Profile Settings
@@ -294,10 +296,14 @@ export function Navbar() {
                 ) : (
                   <div className="flex flex-col gap-2">
                     <Button asChild variant="outline" className="w-full">
-                      <Link href="/login">Login</Link>
+                      <Link href="/login" onClick={() => setSheetOpen(false)}>
+                        Login
+                      </Link>
                     </Button>
                     <Button asChild className="w-full">
-                      <Link href="/register">Create Account</Link>
+                      <Link href="/register" onClick={() => setSheetOpen(false)}>
+                        Create Account
+                      </Link>
                     </Button>
                     <p className="pt-1 text-center text-xs text-muted-foreground">
                       Book verified specialists in minutes

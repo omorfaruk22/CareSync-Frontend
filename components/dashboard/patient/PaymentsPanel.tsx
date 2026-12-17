@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Download, ReceiptText, Wallet } from "lucide-react";
+import { Download, Wallet } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 

@@ -92,7 +92,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    void loadSession();
+    // Defer session restore to a microtask so the effect body itself
+    // performs no synchronous state updates.
+    const timer = setTimeout(() => {
+      void loadSession();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [loadSession]);
 
   // The API client raises this event on any 401 response.

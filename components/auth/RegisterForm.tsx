@@ -9,10 +9,9 @@ import {
   Stethoscope,
   UserRound,
 } from "lucide-react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useMemo } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
 import { GoogleButton } from "@/components/auth/GoogleButton";
@@ -86,8 +85,8 @@ export function RegisterForm() {
     formState: { isSubmitting },
   } = form;
 
-  const watchedPassword = form.watch("password");
-  const watchedRole = form.watch("role");
+  const watchedPassword = useWatch({ control: form.control, name: "password" });
+  const watchedRole = useWatch({ control: form.control, name: "role" });
 
   const rules = useMemo(
     () => [

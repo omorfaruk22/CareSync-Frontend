@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { DoctorDetails } from "@/components/doctors/DoctorDetails";
-import { api, ApiEnvelope, ApiError } from "@/lib/api-client";
+import { api, ApiEnvelope } from "@/lib/api-client";
 import type { Doctor } from "@/types";
 
 interface DoctorPageProps {

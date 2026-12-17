@@ -180,7 +180,7 @@ export function DoctorDetails({ id }: { id: string }) {
           const paymentRes = await initiatePayment(appointmentId);
           const paymentUrl = paymentRes.data?.paymentUrl;
           if (paymentUrl) {
-            window.location.href = paymentUrl;
+            window.location.assign(paymentUrl);
             return;
           }
         } catch {

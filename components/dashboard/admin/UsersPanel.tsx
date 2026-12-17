@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Search, ShieldCheck, Users } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { DemoNotice } from "@/components/shared/DemoNotice";
@@ -64,10 +64,6 @@ export function UsersPanel() {
 
   const debouncedSearch = useDebounce(search, 400);
 
-  useEffect(() => {
-    setPage(1);
-  }, [debouncedSearch, role]);
-
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ["admin", "users", debouncedSearch, role, page],
     queryFn: () => getUsers({ search: debouncedSearch || undefined, role, page }),
@@ -102,7 +98,10 @@ export function UsersPanel() {
           <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
             placeholder="Search by name or email…"
             aria-label="Search users"
             className="pl-9"
@@ -110,7 +109,10 @@ export function UsersPanel() {
         </div>
         <Select
           value={role}
-          onValueChange={(value) => setRole(value as Role | "all")}
+          onValueChange={(value) => {
+            setRole(value as Role | "all");
+            setPage(1);
+          }}
         >
           <SelectTrigger className="w-full sm:w-44" aria-label="Filter by role">
             <SelectValue />

@@ -9,7 +9,6 @@ import {
   Send,
   ShieldAlert,
   Sparkles,
-  User,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
@@ -17,9 +16,8 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { getDepartment } from "@/constants/departments";
-import { cn } from "@/lib/utils";
 import { sendChat } from "@/services/ai.service";
-import type { ChatMessage, ChatRole } from "@/types";
+import type { ChatMessage } from "@/types";
 
 const STARTERS = [
   "I have had a fever and sore throat for three days",

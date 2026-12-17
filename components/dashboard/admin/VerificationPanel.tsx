@@ -29,7 +29,6 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { getDoctors } from "@/services/doctors.service";
 import {
-  getDoctorApplication,
   getPendingDoctors,
   reviewDoctor,
   toggleDoctorSuspension,

@@ -451,7 +451,9 @@ export function SchedulePanel() {
       {/* Delete confirmation dialog */}
       <Dialog
         open={Boolean(deleting)}
-        onOpenChange={(open) => !deleteBusy && setDeleting(null)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && !deleteBusy) setDeleting(null);
+        }}
       >
         <DialogContent>
           <DialogHeader>
