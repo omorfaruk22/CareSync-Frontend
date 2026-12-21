@@ -2,7 +2,12 @@ import { api, ApiEnvelope } from "@/lib/api-client";
 import type { AdminAnalytics, OperatorAnalytics } from "@/types";
 
 interface RawOperatorStats {
-  totals?: { appointments?: number; revenue?: number };
+  totals?: {
+    appointments?: number;
+    completedAppointments?: number;
+    pendingAppointments?: number;
+    revenue?: number;
+  };
   monthly?: { month?: string; appointments?: number; revenue?: number }[];
   ratings?: { averageRating?: number; count?: number };
 }
@@ -31,6 +36,9 @@ export async function getOperatorAnalytics(): Promise<
     ...res,
     data: {
       totalAppointments: raw.totals?.appointments ?? 0,
+      // Split counts from the same $group pipeline (status breakdown).
+      completedAppointments: raw.totals?.completedAppointments ?? 0,
+      pendingAppointments: raw.totals?.pendingAppointments ?? 0,
       totalRevenue: raw.totals?.revenue ?? 0,
       averageRating: raw.ratings?.averageRating ?? 0,
       monthly: (raw.monthly ?? []).map((row) => ({

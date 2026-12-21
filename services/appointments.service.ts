@@ -102,6 +102,22 @@ export async function setHistoryConsent(
 }
 
 /**
+ * Operator: set attendance for a paid Confirmed/In-Progress appointment
+ * (backend PATCH /appointments/:id/attendance { attended } — colliding
+ * states answer 409, which surfaces as a toast).
+ */
+export async function markAttendance(
+  id: string,
+  attended: boolean,
+): Promise<ApiEnvelope<Appointment>> {
+  const res = await api.patch<ApiEnvelope<Record<string, unknown>>>(
+    `/appointments/${id}/attendance`,
+    { attended },
+  );
+  return { ...res, data: mapAppointment(res.data ?? {}) };
+}
+
+/**
  * Patient: best-effort symptom log saved alongside a booking so the
  * specialist can see it (consent-gated) in the history dialog. Failures
  * never block the booking/payment flow.

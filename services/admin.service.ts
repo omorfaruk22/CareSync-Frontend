@@ -1,6 +1,13 @@
 import { api, ApiEnvelope, ApiError, type Paginated } from "@/lib/api-client";
-import { docId, mapDoctor, mapPayment, mapUser, paginate } from "@/lib/mappers";
-import type { Doctor, Payment, Role, User } from "@/types";
+import {
+  docId,
+  mapDepartment,
+  mapDoctor,
+  mapPayment,
+  mapUser,
+  paginate,
+} from "@/lib/mappers";
+import type { Department, Doctor, Payment, Role, User } from "@/types";
 
 export interface DoctorApplication extends Doctor {
   submittedAt?: string;
@@ -219,4 +226,42 @@ export async function updateTicketStatus(
     { status },
   );
   return { ...res, data: mapTicket(res.data ?? {}) };
+}
+
+/* ------------------------------------------------------------------ */
+/* Department categories (assignment: admin manages categories)        */
+/* ------------------------------------------------------------------ */
+
+export interface DepartmentPayload {
+  name: string;
+  description?: string;
+  active?: boolean;
+}
+
+/** Admin: create a department category (strict backend body). */
+export async function createDepartment(
+  payload: DepartmentPayload,
+): Promise<ApiEnvelope<Department>> {
+  const res = await api.post<ApiEnvelope<Record<string, unknown>>>(
+    "/admin/departments",
+    payload,
+  );
+  return { ...res, data: mapDepartment(res.data ?? {}) };
+}
+
+/**
+ * Admin: update a department. Setting `active: false` hides it from the
+ * public catalog — the backend's public GET only returns active rows, so
+ * it then also leaves this list (documented backend limitation: there is
+ * no admin list-all endpoint and no delete).
+ */
+export async function updateDepartment(
+  id: string,
+  payload: DepartmentPayload,
+): Promise<ApiEnvelope<Department>> {
+  const res = await api.patch<ApiEnvelope<Record<string, unknown>>>(
+    `/admin/departments/${id}`,
+    payload,
+  );
+  return { ...res, data: mapDepartment(res.data ?? {}) };
 }
