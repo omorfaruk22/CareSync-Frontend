@@ -418,7 +418,7 @@ export function ChatInterface() {
       )}
 
       {/* Chat window */}
-      <div className="flex h-[540px] flex-col overflow-hidden rounded-xl border bg-card shadow-sm">
+      <div className="flex h-[60vh] max-h-[540px] min-h-[380px] flex-col overflow-hidden rounded-xl border bg-card shadow-sm">
         {/* Header */}
         <div className="flex items-center gap-2.5 border-b bg-muted/40 px-4 py-3">
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/12 text-primary">
