@@ -155,7 +155,7 @@ export function RegisterForm() {
             <FormItem>
               <FormLabel>I am joining as</FormLabel>
               <FormControl>
-                <div className="grid grid-cols-2 gap-2" role="radiogroup">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="radiogroup">
                   {(
                     [
                       {

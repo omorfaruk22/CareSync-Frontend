@@ -40,6 +40,10 @@ role-specific workspaces for patients, specialists (operators) and admins.
 - **AI Health Assistant** — conversational triage with department/specialist
   suggestions, an always-visible safety disclaimer, emergency detection and a
   clear path to recommended specialists. The AI key stays on the backend.
+  Signed-in patients also get **30-minute cross-device chat history**
+  (`GET/POST/DELETE /ai/history`): turns reload on login, expire on their
+  server-side `expiresAt`, can be deleted on demand, and are display-only —
+  they are never sent back to the model.
 - **Responsive Navbar/Footer** — role-aware account menu, mobile sheet
   navigation, health disclaimer, social links (modern X logo) and theme toggle.
 
@@ -59,7 +63,9 @@ role-specific workspaces for patients, specialists (operators) and admins.
   real-time cancellation through an application **dialog** (never
   `confirm()`), payment completion, payment history and **downloadable
   receipts**.
-- **Specialist / Operator** (`/dashboard/operator`) — schedule & slot
+- **Specialist / Operator** (`/dashboard/operator`) — **My Doctor Profile**
+  application tab (`POST /doctors`, duplicate → update via `PATCH /doctors/me`;
+  admin verification unlocks slot publishing), schedule & slot
   management (create/edit/remove with overlap errors surfaced from the
   backend; doctor identity injected from the session), patients queue with
   medical history & symptom logs, attendance marking,
@@ -68,8 +74,11 @@ role-specific workspaces for patients, specialists (operators) and admins.
   (Recharts backed by MongoDB aggregation endpoints).
 - **Admin** (`/dashboard/admin`) — pending doctor applications with license
   document inspection, approve/reject, verification badge toggles,
-  suspend/reactivate, user role management, global overview analytics and a
-  searchable/filterable **transaction audit** for SSLCommerz/Stripe payments.
+  suspend/reactivate, user role management, global overview analytics,
+  a searchable/filterable **transaction audit** for SSLCommerz/Stripe
+  payments, and the **Support Tickets** queue (`GET /admin/tickets`,
+  open → in-progress → closed via `PATCH /admin/tickets/:id`) fed by the
+  public contact form.
 
 ### Payments
 - Appointment payment initiation → **SSLCommerz/Stripe redirect**.
@@ -199,18 +208,20 @@ service modules under `services/`. Expected endpoints:
 
 | Area | Endpoints |
 | --- | --- |
-| Auth | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `GET /auth/google` (sets httpOnly session cookie) |
-| Doctors | `GET /doctors` (search, department, minFee, maxFee, location, sort, page, limit), `GET /doctors/featured`, `GET /doctors/:id`, `GET /doctors/:id/slots`, `GET /doctors/:id/reviews` |
+| Auth | `POST /auth/register`, `POST /auth/login`, `GET /users/me`, `GET /auth/google` (BFF maps the httpOnly session cookie ↔ Bearer; logout clears the cookie — the backend has no logout route) |
+| Doctors | `GET /doctors` (strict query: search, department, minFee, maxFee, location, sort, page, limit), `GET /doctors/featured`, `GET /doctors/:id`, `POST /doctors` (Operator application), `PATCH /doctors/me` |
 | Catalog | `GET /departments`, `GET /clinics` |
-| Appointments | `POST /appointments`, `GET /appointments/me`, `PATCH /appointments/:id/cancel`, `GET /appointments/queue`, `PATCH /appointments/:id/status`, `PATCH /appointments/:id/attendance`, `GET /appointments/:id/patient-history` |
-| Slots | `GET /slots/me`, `POST /slots`, `PATCH /slots/:id`, `DELETE /slots/:id` |
-| Prescriptions | `POST /prescriptions`, `GET /prescriptions/me`, `GET /prescriptions/:id` |
-| Payments | `POST /payments/initiate` → `{ data: { paymentUrl } }`, `GET /payments/verify`, `GET /payments/me`, `GET /payments/:id` |
+| Slots | `GET /slots/available?doctor=…`, `GET /slots/me`, `POST /slots`, `PATCH /slots/:id`, `DELETE /slots/:id` |
+| Appointments | `POST /appointments` (`{slotId, doctorId}`), `GET /appointments/me`, `POST /appointments/:id/cancel`, `GET /appointments/queue`, `PATCH /appointments/:id/progress`, `PATCH /appointments/:id/history-consent` |
+| Prescriptions | `POST /prescriptions`, `GET /prescriptions/mine` |
+| Payments | `POST /payments/initialize` → `{ transactionId, gatewayUrl }`, `GET /payments/mine` (gateway 303-verifies into Confirmed+Paid; never trusted from the redirect alone) |
+| Records | `POST /records/symptoms`, `GET /records/patients/:id/history` (Operator, consent + status window) |
 | Analytics | `GET /analytics/operator`, `GET /analytics/admin` |
-| Admin | `GET /admin/doctors/pending`, `GET /admin/doctors/:id`, `PATCH /admin/doctors/:id/review`, `PATCH /admin/doctors/:id/verification`, `PATCH /admin/doctors/:id/suspension`, `GET /admin/users`, `PATCH /admin/users/:id/role`, `GET /admin/transactions` |
-| AI | `POST /ai/chat` → `{ data: { reply, recommendedDepartment?, recommendedSpecialistIds? } }` |
-| Contact | `POST /contact` → `{ data: { ticketId } }` |
-| Profile | `PATCH /profile` |
+| Admin | `GET /admin/doctor-applications`, `PATCH /doctors/:id/verification`, `PATCH /users/:id`, `GET /users`, `GET /payments`, `GET /admin/tickets`, `PATCH /admin/tickets/:id` |
+| AI | `POST /ai/triage` → `{ guidance, emergency, departments, specialists, disclaimer }`; `GET /ai/history`, `POST /ai/history` (idempotent `turnId`, 30-min TTL), `DELETE /ai/history` — patient-only, display-only |
+| Reviews | `GET /reviews/doctor/:id` |
+| Contact | `POST /contact` → `{ id }` |
+| Profile | `PATCH /users/me` (`{ name, bio, phone, avatar }`) |
 
 **Response envelope:** `{ success, message?, data, meta? }` for success and
 `{ success: false, message, details? }` for errors.
@@ -218,7 +229,7 @@ service modules under `services/`. Expected endpoints:
 **Offline behaviour:** when the API is *unreachable* (network failure), public
 catalog sections fall back to clearly-marked **demo data** with a visible
 "Demo data" badge. When the API responds — even with an error — real states
-(shown instead, so nothing is ever silently faked.
+are shown instead, so nothing is ever silently faked.
 
 ---
 
