@@ -8,6 +8,7 @@ import {
   LifeBuoy,
   Search,
   Stethoscope,
+  Tags,
   Users,
   Wallet,
   type LucideIcon,
@@ -43,6 +44,12 @@ export function dashboardNav(role: Role): DashboardNavItem[] {
           label: "Users & Roles",
           icon: Users,
           href: `${base}?tab=users`,
+        },
+        {
+          tab: "departments",
+          label: "Departments",
+          icon: Tags,
+          href: `${base}?tab=departments`,
         },
         {
           tab: "transactions",
@@ -122,5 +129,6 @@ export const TAB_TITLES: Record<string, string> = {
   users: "Users & Roles",
   transactions: "Transaction Audit",
   tickets: "Support Tickets",
+  departments: "Departments",
   profile: "Doctor Profile",
 };

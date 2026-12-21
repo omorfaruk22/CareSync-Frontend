@@ -6,11 +6,13 @@ import {
   LifeBuoy,
   ReceiptText,
   Search,
+  Tags,
   Users,
 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
+import { DepartmentsPanel } from "@/components/dashboard/admin/DepartmentsPanel";
 import { OverviewPanel } from "@/components/dashboard/admin/OverviewPanel";
 import { TicketsPanel } from "@/components/dashboard/admin/TicketsPanel";
 import { TransactionsPanel } from "@/components/dashboard/admin/TransactionsPanel";
@@ -23,6 +25,7 @@ const TABS = [
   { key: "overview", label: "Overview", icon: Activity },
   { key: "verification", label: "Doctor Verification", icon: BadgeCheck },
   { key: "users", label: "Users & Roles", icon: Users },
+  { key: "departments", label: "Departments", icon: Tags },
   { key: "transactions", label: "Transactions", icon: ReceiptText },
   { key: "tickets", label: "Support Tickets", icon: LifeBuoy },
 ] as const;
@@ -69,6 +72,7 @@ export function AdminDashboard() {
       {active === "overview" && <OverviewPanel />}
       {active === "verification" && <VerificationPanel />}
       {active === "users" && <UsersPanel />}
+      {active === "departments" && <DepartmentsPanel />}
       {active === "transactions" && <TransactionsPanel />}
       {active === "tickets" && <TicketsPanel />}
       {!TABS.some((item) => item.key === active) && (

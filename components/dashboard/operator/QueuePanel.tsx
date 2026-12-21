@@ -2,6 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  CalendarCheck,
   ClipboardList,
   FilePenLine,
   History,
@@ -32,6 +33,7 @@ import { formatDate, getInitials } from "@/lib/utils";
 import {
   getPatientHistory,
   getScheduleQueue,
+  markAttendance,
   updateAppointmentProgress,
   type PatientHistory,
 } from "@/services/appointments.service";
@@ -630,6 +632,33 @@ export function QueuePanel() {
                     <History className="h-4 w-4" />
                     Medical history
                   </Button>
+
+                  {(canStart || canComplete) && (
+                    <Button
+                      variant={appointment.attended ? "success" : "outline"}
+                      size="sm"
+                      disabled={busy}
+                      onClick={() =>
+                        void runAction(
+                          appointment,
+                          () =>
+                            markAttendance(appointment.id, !appointment.attended),
+                          appointment.attended
+                            ? "Attendance cleared — patient marked as not attended."
+                            : "Attendance marked — patient attended this consultation.",
+                        )
+                      }
+                    >
+                      {busy ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <CalendarCheck className="h-4 w-4" />
+                      )}
+                      {appointment.attended
+                        ? "Mark not attended"
+                        : "Mark attendance"}
+                    </Button>
+                  )}
 
                   {canStart && (
                     <Button
