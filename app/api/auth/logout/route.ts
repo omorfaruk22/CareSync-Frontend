@@ -7,5 +7,8 @@ import { clearSessionToken, jsonResponse } from "@/lib/server-api";
  */
 export async function POST(): Promise<Response> {
   await clearSessionToken();
-  return jsonResponse({ success: true, message: "Signed out." });
+  return jsonResponse(
+    { success: true, message: "Signed out." },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }

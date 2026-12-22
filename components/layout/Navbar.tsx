@@ -71,8 +71,10 @@ export function Navbar() {
 
   const handleLogout = async () => {
     setSheetOpen(false);
-    await logout();
-    router.push("/");
+    const signedOut = await logout();
+    // Only leave the page when the session was actually cleared — a failed
+    // sign-out keeps the user where they are, signed in.
+    if (signedOut) router.push("/");
   };
 
   return (

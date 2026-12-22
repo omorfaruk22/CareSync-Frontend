@@ -20,9 +20,10 @@ export const adminDoctorSchema = z
       .trim()
       .min(1, "Registration number is required.")
       .max(100, "Registration number is too long."),
-    // Optional in the form: on EDIT a blank field keeps the stored
-    // documents (the list endpoint never returns them). On CREATE the
-    // panel requires at least one URL before submitting.
+    // Optional everywhere: on EDIT a blank field keeps the stored
+    // documents (the list endpoint never returns them); on CREATE a blank
+    // field omits the key entirely. Non-empty values are still validated
+    // as one http(s) URL per line below.
     licenseDocuments: z
       .string()
       .max(8000, "Too many document URLs.")

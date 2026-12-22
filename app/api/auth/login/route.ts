@@ -31,9 +31,12 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  return jsonResponse({
-    success: true,
-    message: payload.message ?? "Signed in",
-    data: payload.data.user,
-  });
+  return jsonResponse(
+    {
+      success: true,
+      message: payload.message ?? "Signed in",
+      data: payload.data.user,
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }

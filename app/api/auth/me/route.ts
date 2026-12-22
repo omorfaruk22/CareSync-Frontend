@@ -16,7 +16,7 @@ export async function GET(): Promise<Response> {
   if (!token) {
     return jsonResponse(
       { success: false, message: "Not signed in." },
-      { status: 401 },
+      { status: 401, headers: { "Cache-Control": "no-store" } },
     );
   }
 
@@ -31,7 +31,7 @@ export async function GET(): Promise<Response> {
       await clearSessionToken();
       return jsonResponse(
         { success: false, message: "Your session has expired." },
-        { status: 401 },
+        { status: 401, headers: { "Cache-Control": "no-store" } },
       );
     }
     if (!upstream.ok) {
@@ -43,14 +43,24 @@ export async function GET(): Promise<Response> {
         { status: upstream.status },
       );
     }
-    return jsonResponse(payload ?? { success: false, message: "Empty response." });
+    return jsonResponse(payload ?? { success: false, message: "Empty response." }, {
+      // The session profile must never be served from an HTTP cache —
+      // account switches depend on this response being fresh.
+      headers: { "Cache-Control": "no-store" },
+    });
   } catch {
     return jsonResponse(
       {
         success: false,
         message: "Unable to reach the CareSync backend.",
       },
-      { status: 503, headers: { "x-caresync-network-error": "1" } },
+      {
+        status: 503,
+        headers: {
+          "x-caresync-network-error": "1",
+          "Cache-Control": "no-store",
+        },
+      },
     );
   }
 }
