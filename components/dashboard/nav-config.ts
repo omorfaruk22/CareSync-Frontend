@@ -40,6 +40,12 @@ export function dashboardNav(role: Role): DashboardNavItem[] {
           href: `${base}?tab=verification`,
         },
         {
+          tab: "doctors",
+          label: "Doctors",
+          icon: Stethoscope,
+          href: `${base}?tab=doctors`,
+        },
+        {
           tab: "users",
           label: "Users & Roles",
           icon: Users,
@@ -130,5 +136,6 @@ export const TAB_TITLES: Record<string, string> = {
   transactions: "Transaction Audit",
   tickets: "Support Tickets",
   departments: "Departments",
+  doctors: "Doctors",
   profile: "Doctor Profile",
 };
