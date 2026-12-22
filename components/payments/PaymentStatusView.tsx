@@ -5,6 +5,7 @@ import {
   CircleCheck,
   CircleX,
   Home,
+  LifeBuoy,
   Loader2,
   RefreshCw,
   SearchX,
@@ -44,14 +45,14 @@ const COPY: Record<
     icon: CircleX,
     title: "Payment failed",
     description:
-      "The payment gateway could not complete your transaction. No money has been deducted — you can retry safely.",
+      "The payment gateway could not complete your transaction. If you are unsure whether a charge was made, check your payment history or contact support.",
     iconClass: "bg-destructive/10 text-destructive",
   },
   cancel: {
     icon: SearchX,
     title: "Payment cancelled",
     description:
-      "You cancelled the payment before completing it. Your appointment is still pending payment.",
+      "You cancelled the checkout before completing it and your appointment is still pending payment. If you are unsure whether a charge was made, check your payment history or contact support.",
     iconClass: "bg-amber-500/12 text-amber-600",
   },
 };
@@ -128,6 +129,12 @@ export function PaymentStatusView({ kind }: { kind: Kind }) {
               <Link href="/dashboard/patient?tab=payments">
                 <Wallet className="h-4 w-4" />
                 Check payment history
+              </Link>
+            </Button>
+            <Button asChild variant="ghost">
+              <Link href="/contact">
+                <LifeBuoy className="h-4 w-4" />
+                Contact support
               </Link>
             </Button>
             <Button asChild variant="ghost">
@@ -214,6 +221,12 @@ export function PaymentStatusView({ kind }: { kind: Kind }) {
                 Payment history
               </Link>
             </Button>
+            <Button asChild variant="ghost">
+              <Link href="/contact">
+                <LifeBuoy className="h-4 w-4" />
+                Contact support
+              </Link>
+            </Button>
           </div>
         </div>
       </StatusShell>
@@ -241,15 +254,21 @@ export function PaymentStatusView({ kind }: { kind: Kind }) {
 
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Button asChild>
-            <Link href="/dashboard/patient?tab=appointments">
-              <RefreshCw className="h-4 w-4" />
-              Return to appointments
+            <Link href="/dashboard/patient?tab=payments">
+              <Wallet className="h-4 w-4" />
+              Check payment history
             </Link>
           </Button>
           <Button asChild variant="outline">
-            <Link href="/find-specialists">
-              <SearchX className="h-4 w-4" />
-              Browse specialists
+            <Link href="/contact">
+              <LifeBuoy className="h-4 w-4" />
+              Contact support
+            </Link>
+          </Button>
+          <Button asChild variant="ghost">
+            <Link href="/dashboard/patient?tab=appointments">
+              <RefreshCw className="h-4 w-4" />
+              Return to appointments
             </Link>
           </Button>
           <Button asChild variant="ghost">
