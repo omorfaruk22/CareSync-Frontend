@@ -72,6 +72,157 @@ export async function getDoctorApplication(
   return { ...res, data: mapApplication(raw) };
 }
 
+/* ------------------------------------------------------------------ */
+/* Admin doctor profile management (docs/admin-doctor-management.md)   */
+/* ------------------------------------------------------------------ */
+
+export type AdminDoctorVerification = "pending" | "verified" | "rejected";
+
+/** Admin list row: full profile + populated operator account info. */
+export interface AdminDoctor extends Doctor {
+  verification: AdminDoctorVerification;
+  operator: {
+    id: string;
+    name: string;
+    email: string;
+    status: string;
+  };
+  /** Department document id (needed for the edit form). */
+  departmentId?: string;
+  /** Raw qualification items (list response keeps them as an array). */
+  qualificationsList?: string[];
+  registrationNumber?: string;
+  biography?: string;
+  experience?: number;
+  createdAt?: string;
+}
+
+function mapAdminDoctor(raw: RawDoctor): AdminDoctor {
+  const base = mapDoctor(raw);
+  const user =
+    raw.user && typeof raw.user === "object"
+      ? (raw.user as Record<string, unknown>)
+      : null;
+  const department =
+    raw.department && typeof raw.department === "object"
+      ? (raw.department as Record<string, unknown>)
+      : null;
+  const qualifications = Array.isArray(raw.qualifications)
+    ? raw.qualifications.map((item) => String(item)).filter(Boolean)
+    : [];
+  const verification = String(raw.verification ?? "pending");
+  return {
+    ...base,
+    verification: (
+      verification === "verified" || verification === "rejected"
+        ? verification
+        : "pending"
+    ) as AdminDoctorVerification,
+    operator: {
+      id: user ? String(user._id ?? base.userId ?? "") : (base.userId ?? ""),
+      name: user ? String(user.name ?? "Unknown operator") : "Unknown operator",
+      email: user ? String(user.email ?? "") : "",
+      status: user ? String(user.status ?? "") : "",
+    },
+    departmentId: department ? String(department._id ?? "") : undefined,
+    qualificationsList: qualifications,
+    registrationNumber: str0(raw.registrationNumber),
+    biography: typeof raw.biography === "string" ? raw.biography : undefined,
+    experience: typeof raw.experience === "number" ? raw.experience : undefined,
+    createdAt: typeof raw.createdAt === "string" ? raw.createdAt : undefined,
+  };
+}
+
+function str0(value: unknown): string | undefined {
+  return typeof value === "string" && value ? value : undefined;
+}
+
+/** Admin: paginated doctor list across ALL statuses (populated operator). */
+export async function getAdminDoctors(
+  page = 1,
+  limit = 20,
+): Promise<Paginated<AdminDoctor>> {
+  const res = await api.get<
+    ApiEnvelope<{
+      doctors: RawDoctor[];
+      pagination: {
+        total: number;
+        page: number;
+        pageSize: number;
+        totalPages: number;
+      };
+    }>
+  >(`/admin/doctors?page=${page}&limit=${limit}`);
+  const doctors = (res.data?.doctors ?? []).map(mapAdminDoctor);
+  const pagination = res.data?.pagination;
+  return {
+    data: doctors,
+    meta: {
+      page: pagination?.page ?? page,
+      limit: pagination?.pageSize ?? limit,
+      total: pagination?.total ?? doctors.length,
+      totalPages: pagination?.totalPages ?? 1,
+    },
+  };
+}
+
+export interface AdminDoctorProfileInput {
+  professionalName: string;
+  department: string;
+  qualifications: string[];
+  registrationNumber: string;
+  licenseDocuments: string[];
+  location: string;
+  consultationFee: number;
+  biography?: string;
+  experience?: number;
+}
+
+/**
+ * Admin: link a profile to an EXISTING active Operator (no account or
+ * password is created). The backend always stores it as `pending` — an
+ * admin must review and verify before it appears publicly.
+ */
+export async function createAdminDoctor(
+  operatorId: string,
+  profile: AdminDoctorProfileInput,
+): Promise<ApiEnvelope<{ id: string; verification: AdminDoctorVerification }>> {
+  return api.post<
+    ApiEnvelope<{ id: string; verification: AdminDoctorVerification }>
+  >("/admin/doctors", { operatorId, ...profile });
+}
+
+/**
+ * Admin: edit profile fields. The backend forces `verification` back to
+ * `pending` on every save (the profile is hidden until re-reviewed) and
+ * rejects client-supplied verification or operator changes.
+ */
+export async function updateAdminDoctor(
+  id: string,
+  profile: Partial<AdminDoctorProfileInput>,
+): Promise<ApiEnvelope<AdminDoctor>> {
+  const res = await api.patch<ApiEnvelope<RawDoctor>>(
+    `/admin/doctors/${id}`,
+    profile,
+  );
+  return { ...res, data: mapAdminDoctor(res.data ?? {}) };
+}
+
+/**
+ * Admin: DE-LIST (soft removal). The backend only flips `verification`
+ * to `rejected` — the operator account, slots, appointments,
+ * prescriptions and payment history are all retained, and existing
+ * appointments are not cancelled. Reversible via reviewDoctor("approve").
+ */
+export async function delistDoctor(
+  id: string,
+): Promise<ApiEnvelope<AdminDoctor>> {
+  const res = await api.delete<ApiEnvelope<RawDoctor>>(
+    `/admin/doctors/${id}`,
+  );
+  return { ...res, data: mapAdminDoctor(res.data ?? {}) };
+}
+
 /** Admin: approve or reject a doctor listing. */
 export async function reviewDoctor(
   id: string,
@@ -140,6 +291,35 @@ export async function getUsers(params: {
     rows = rows.filter((user) => user.role === params.role);
   }
   return paginate(rows, params.page ?? 1, 20);
+}
+
+export interface OperatorOption {
+  id: string;
+  name: string;
+  email: string;
+}
+
+/**
+ * Admin: active Operator accounts for the "add doctor" picker (single
+ * fetch over the capped directory; callers exclude operators that
+ * already have a profile — the backend also answers 409 on duplicates).
+ */
+export async function getActiveOperators(): Promise<OperatorOption[]> {
+  const res = await api.get<ApiEnvelope<Record<string, unknown>[]>>(
+    "/admin/users",
+  );
+  return (res.data ?? [])
+    .filter(
+      (raw) =>
+        String(raw.role ?? "").toLowerCase() === "operator" &&
+        String(raw.status ?? "active").toLowerCase() === "active",
+    )
+    .map((raw) => ({
+      id: String(raw._id ?? ""),
+      name: String(raw.name ?? "Unknown operator"),
+      email: String(raw.email ?? ""),
+    }))
+    .filter((operator) => operator.id);
 }
 
 /** Admin: change a user's platform role. */

@@ -6,6 +6,7 @@ import {
   LifeBuoy,
   ReceiptText,
   Search,
+  Stethoscope,
   Tags,
   Users,
 } from "lucide-react";
@@ -13,6 +14,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import { DepartmentsPanel } from "@/components/dashboard/admin/DepartmentsPanel";
+import { DoctorsPanel } from "@/components/dashboard/admin/DoctorsPanel";
 import { OverviewPanel } from "@/components/dashboard/admin/OverviewPanel";
 import { TicketsPanel } from "@/components/dashboard/admin/TicketsPanel";
 import { TransactionsPanel } from "@/components/dashboard/admin/TransactionsPanel";
@@ -24,6 +26,7 @@ import { cn } from "@/lib/utils";
 const TABS = [
   { key: "overview", label: "Overview", icon: Activity },
   { key: "verification", label: "Doctor Verification", icon: BadgeCheck },
+  { key: "doctors", label: "Doctors", icon: Stethoscope },
   { key: "users", label: "Users & Roles", icon: Users },
   { key: "departments", label: "Departments", icon: Tags },
   { key: "transactions", label: "Transactions", icon: ReceiptText },
@@ -71,6 +74,7 @@ export function AdminDashboard() {
 
       {active === "overview" && <OverviewPanel />}
       {active === "verification" && <VerificationPanel />}
+      {active === "doctors" && <DoctorsPanel />}
       {active === "users" && <UsersPanel />}
       {active === "departments" && <DepartmentsPanel />}
       {active === "transactions" && <TransactionsPanel />}
