@@ -648,17 +648,9 @@ function ProfileDialog({
   );
 
   async function onSubmit(values: AdminDoctorFormValues) {
-    if (!isEdit) {
-      if (!operatorId) {
-        setOperatorError("Choose an active Operator account.");
-        return;
-      }
-      if (!values.licenseDocuments?.trim()) {
-        form.setError("licenseDocuments", {
-          message: "Add at least one license document URL.",
-        });
-        return;
-      }
+    if (!isEdit && !operatorId) {
+      setOperatorError("Choose an active Operator account.");
+      return;
     }
 
     setBusy(true);
@@ -684,18 +676,20 @@ function ProfileDialog({
           "Profile saved — returned to pending review and hidden from the public until verified again.",
         );
       } else {
+        const licenseDocuments = splitLines(values.licenseDocuments ?? "");
         const profile: AdminDoctorProfileInput = {
           professionalName: values.professionalName,
           department: values.department,
           qualifications: splitQualifications(values.qualifications),
           registrationNumber: values.registrationNumber,
-          licenseDocuments: splitLines(values.licenseDocuments ?? ""),
           location: values.location,
           consultationFee: Number(values.consultationFee),
           biography: values.biography?.trim() || undefined,
           experience: values.experience?.trim()
             ? Number(values.experience)
             : undefined,
+          // Optional: the key is omitted entirely when left blank.
+          ...(licenseDocuments.length > 0 ? { licenseDocuments } : {}),
         };
         await createAdminDoctor(operatorId, profile);
         toast.success(
@@ -937,10 +931,7 @@ function ProfileDialog({
               name="licenseDocuments"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>
-                    License documents
-                    {isEdit ? " (optional — blank keeps current)" : ""}
-                  </FormLabel>
+                  <FormLabel>License documents (optional)</FormLabel>
                   <FormControl>
                     <Textarea
                       rows={3}
@@ -949,9 +940,12 @@ function ProfileDialog({
                     />
                   </FormControl>
                   <FormDescription>
-                    One document URL per line, max 20. Submitted for
-                    independent review — uploading does not verify the
-                    profile.
+                    One document URL per line, max 20 — leave blank to skip.
+                    {isEdit
+                      ? " Blank keeps the documents already on file."
+                      : ""}{" "}
+                    Submitted for independent review — uploading does not
+                    verify the profile.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>

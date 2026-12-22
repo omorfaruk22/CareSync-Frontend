@@ -171,7 +171,8 @@ export interface AdminDoctorProfileInput {
   department: string;
   qualifications: string[];
   registrationNumber: string;
-  licenseDocuments: string[];
+  /** Optional — omitted entirely when the form field is left blank. */
+  licenseDocuments?: string[];
   location: string;
   consultationFee: number;
   biography?: string;
