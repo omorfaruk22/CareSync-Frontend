@@ -54,7 +54,7 @@ function downloadReceipt(payment: Payment) {
       <tr><td>Transaction ID</td><td>${payment.transactionId}</td></tr>
       <tr><td>Booking reference</td><td>${payment.bookingRef}</td></tr>
       <tr><td>Amount</td><td>${formatBdt(payment.amount)} ${payment.currency ?? "BDT"}</td></tr>
-      <tr><td>Method</td><td>${payment.method ?? "SSLCommerz / Stripe"}</td></tr>
+      <tr><td>Method</td><td>${payment.method ?? "SSLCommerz"}</td></tr>
       <tr><td>Date</td><td>${formatDate(payment.paidAt ?? payment.createdAt)}</td></tr>
     </table>
     <p class="foot">Generated on ${formatDate(new Date().toISOString())}. This receipt reflects backend-verified payment status.</p>
@@ -97,7 +97,7 @@ export function PaymentsPanel() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          All transactions processed through SSLCommerz / Stripe. Statuses are
+          All transactions processed through SSLCommerz. Statuses are
           backend-verified.
         </p>
         {data?.meta?.demo && <DemoNotice />}
