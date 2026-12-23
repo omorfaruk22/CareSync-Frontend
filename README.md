@@ -81,10 +81,14 @@ role-specific workspaces for patients, specialists (operators) and admins.
   public contact form.
 
 ### Payments
-- Appointment payment initiation → **SSLCommerz/Stripe redirect**.
+- Appointment payment initiation → **SSLCommerz redirect** (no Stripe in this build).
 - `/payment/success`, `/payment/fail`, `/payment/cancel` callback pages.
   The success page **never trusts the redirect alone** — it asks
   `GET /payments/verify` to confirm the transaction with the backend first.
+- Payment History and paid-appointment views offer a **printable PDF
+  invoice** (jsPDF) alongside the HTML receipt; the invoice prints the
+  backend-verified status verbatim — unpaid or failed transactions are
+  never shown as paid.
 
 ### Quality bar
 - No Lorem Ipsum, no `alert()` / `confirm()` / `prompt()` — Sonner toasts +
@@ -230,6 +234,25 @@ service modules under `services/`. Expected endpoints:
 catalog sections fall back to clearly-marked **demo data** with a visible
 "Demo data" badge. When the API responds — even with an error — real states
 are shown instead, so nothing is ever silently faked.
+
+### Required backend endpoints — not implemented yet (Saved Specialists)
+
+The **Saved Specialists** feature is live in the UI, but the backend has **no
+wishlist API yet**. Until it ships, saves are kept **on this device only**
+(`localStorage`) and the dashboard labels that honestly — nothing is
+presented as server-synced, and no permanent saving is simulated. The
+frontend is built against the following contract (patient JWT), so only the
+data layer in `lib/wishlist.ts` needs replacing when the backend lands:
+
+| Method | Endpoint | Body / response | Notes |
+| --- | --- | --- | --- |
+| `GET` | `/wishlist` | → `{ specialistIds: string[] }` | Signed-in patient; empty list when nothing saved |
+| `POST` | `/wishlist` | `{ doctorId }` → `201 { specialistIds }` | Idempotent — saving the same specialist twice keeps one entry |
+| `DELETE` | `/wishlist/:doctorId` | → `204` | Idempotent — unsaving an unknown id still returns `204` |
+
+UI entry points: heart/save buttons on specialist cards and profile pages,
+plus the patient dashboard's **Saved Specialists** tab (empty / loading /
+error states, auth-protected).
 
 ---
 
