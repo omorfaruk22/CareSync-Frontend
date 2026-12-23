@@ -5,6 +5,7 @@ import {
   CalendarCheck,
   CalendarClock,
   CreditCard,
+  FileText,
   Loader2,
   MonitorPlay,
   ShieldCheck,
@@ -38,8 +39,11 @@ import {
   getMyAppointments,
   setHistoryConsent,
 } from "@/services/appointments.service";
-import { initiatePayment } from "@/services/payments.service";
-import type { Appointment } from "@/types";
+import { getDoctor } from "@/services/doctors.service";
+import { getMyPayments, initiatePayment } from "@/services/payments.service";
+import type { Appointment, Payment } from "@/types";
+import { saveInvoicePdf } from "@/lib/invoice-pdf";
+import { useAuth } from "@/providers/AuthProvider";
 import { cn } from "@/lib/utils";
 
 type FilterKey = "all" | "upcoming" | "completed" | "cancelled";
@@ -83,6 +87,56 @@ export function AppointmentsPanel() {
   const [cancelBusy, setCancelBusy] = useState(false);
   const [payingId, setPayingId] = useState<string | null>(null);
   const [consentBusyId, setConsentBusyId] = useState<string | null>(null);
+  const [invoiceFor, setInvoiceFor] = useState<string | null>(null);
+  const { user } = useAuth();
+
+  /**
+   * Task 2 — PDF invoice from an appointment: resolves the REAL payment
+   * record (transaction id, status) first; if none exists the invoice is
+   * not generated, so an unpaid booking can never look paid on paper.
+   */
+  async function handleInvoicePdf(appointment: Appointment) {
+    setInvoiceFor(appointment.id);
+    try {
+      let payment: Payment | null = null;
+      try {
+        const payments = await getMyPayments(1, 500);
+        payment =
+          payments.data.find(
+            (item) =>
+              item.status === "paid" &&
+              (item.appointmentId === appointment.id ||
+                item.bookingRef === appointment.bookingRef),
+          ) ?? null;
+      } catch {
+        /* handled below with an honest toast */
+      }
+      if (!payment) {
+        toast.info(
+          "No confirmed payment record found for this appointment yet.",
+        );
+        return;
+      }
+      let doctorRegistration: string | undefined;
+      try {
+        const doctorRes = await getDoctor(appointment.doctor.id);
+        doctorRegistration = doctorRes.data?.registrationNo;
+      } catch {
+        /* Registration number is optional ("when available"). */
+      }
+      saveInvoicePdf({
+        payment,
+        appointment,
+        doctorRegistration,
+        patientName: user?.name ?? appointment.patient.name ?? "Patient",
+      });
+      toast.success("Invoice PDF downloaded.");
+    } catch {
+      toast.error("Could not generate the invoice PDF.");
+    } finally {
+      setInvoiceFor(null);
+    }
+  }
 
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ["appointments", "me"],
@@ -294,6 +348,21 @@ export function AppointmentsPanel() {
                       View doctor
                     </Link>
                   </Button>
+
+                  {appointment.payment?.status === "paid" && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      title="Download the PDF invoice for this paid appointment"
+                      disabled={invoiceFor === appointment.id}
+                      onClick={() => void handleInvoicePdf(appointment)}
+                    >
+                      <FileText className="h-4 w-4" />
+                      {invoiceFor === appointment.id
+                        ? "Building…"
+                        : "Invoice PDF"}
+                    </Button>
+                  )}
 
                   {needsPayment && (
                     <Button
