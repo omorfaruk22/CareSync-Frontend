@@ -5,6 +5,7 @@ import {
   ArrowRight,
   BadgeCheck,
   CalendarClock,
+  MapPin,
   Search,
   ShieldCheck,
   Sparkles,
@@ -35,12 +36,14 @@ export function Hero() {
   const router = useRouter();
   const [term, setTerm] = useState("");
   const [department, setDepartment] = useState("all");
+  const [location, setLocation] = useState("");
 
   const handleSearch = (event: FormEvent) => {
     event.preventDefault();
     const params = new URLSearchParams();
     if (term.trim()) params.set("search", term.trim());
     if (department && department !== "all") params.set("department", department);
+    if (location.trim()) params.set("location", location.trim());
     const qs = params.toString();
     router.push(qs ? `/find-specialists?${qs}` : "/find-specialists");
   };
@@ -94,8 +97,22 @@ export function Hero() {
                   type="search"
                   value={term}
                   onChange={(event) => setTerm(event.target.value)}
-                  placeholder="Doctor, condition or city (e.g. cardiologist, Dhaka)"
+                  placeholder="Doctor or condition (e.g. cardiologist)"
                   aria-label="Search specialists"
+                  className="h-10 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                />
+              </div>
+
+              <div className="hidden h-8 w-px bg-border sm:block" />
+
+              <div className="flex flex-1 items-center gap-2 px-3">
+                <MapPin className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <input
+                  type="search"
+                  value={location}
+                  onChange={(event) => setLocation(event.target.value)}
+                  placeholder="City (e.g. Dhaka)"
+                  aria-label="Search by city"
                   className="h-10 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
                 />
               </div>

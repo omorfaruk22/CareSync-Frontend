@@ -21,6 +21,7 @@ import { toast } from "sonner";
 import { DemoNotice } from "@/components/shared/DemoNotice";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { StarRating } from "@/components/shared/StarRating";
+import { SaveSpecialistButton } from "@/components/doctors/SaveSpecialistButton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -468,6 +469,14 @@ export function DoctorDetails({ id }: { id: string }) {
                 {formatBdt(doctor.consultationFee)}
               </span>
             </div>
+
+            <SaveSpecialistButton
+              doctorId={doctor.id}
+              doctorName={doctor.name}
+              variant="outline"
+              size="sm"
+              className="w-full"
+            />
 
             {/* Consultation mode */}
             <fieldset>

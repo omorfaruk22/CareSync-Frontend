@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Download, Wallet } from "lucide-react";
+import { Download, FileText, Wallet } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -21,9 +21,13 @@ import {
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SITE } from "@/constants/site";
+import { saveInvoicePdf } from "@/lib/invoice-pdf";
 import { formatBdt, formatDate } from "@/lib/utils";
+import { useAuth } from "@/providers/AuthProvider";
+import { getMyAppointments } from "@/services/appointments.service";
+import { getDoctor } from "@/services/doctors.service";
 import { getMyPayments } from "@/services/payments.service";
-import type { Payment } from "@/types";
+import type { Appointment, Payment } from "@/types";
 
 /** Build a standalone printable receipt (HTML) and download it. */
 function downloadReceipt(payment: Payment) {
@@ -74,6 +78,46 @@ function downloadReceipt(payment: Payment) {
   toast.success("Receipt downloaded.");
 }
 
+/**
+ * Generate the A4 PDF invoice (Task 2). The invoice shows the payment
+ * status exactly as the backend reports it — an unpaid transaction is
+ * never rendered as paid. Appointment context and the doctor's
+ * registration number are fetched when available.
+ */
+async function buildInvoice(
+  payment: Payment,
+  patientName: string,
+): Promise<void> {
+  let appointment: Appointment | null = null;
+  let doctorRegistration: string | undefined;
+
+  if (payment.appointmentId) {
+    try {
+      const appointments = await getMyAppointments("all", 1, 100);
+      appointment =
+        appointments.data.find((item) => item.id === payment.appointmentId) ??
+        null;
+    } catch {
+      /* Invoice still builds without appointment context. */
+    }
+    if (appointment?.doctor?.id) {
+      try {
+        const doctorRes = await getDoctor(appointment.doctor.id);
+        doctorRegistration = doctorRes.data?.registrationNo;
+      } catch {
+        /* Registration number is optional ("when available"). */
+      }
+    }
+  }
+
+  saveInvoicePdf({
+    payment,
+    appointment,
+    doctorRegistration,
+    patientName,
+  });
+}
+
 function PaymentRowSkeleton() {
   return (
     <div className="space-y-2 rounded-xl border bg-card p-4">
@@ -84,9 +128,23 @@ function PaymentRowSkeleton() {
   );
 }
 
-/** Patient payment history with downloadable receipts. */
+/** Patient payment history with downloadable receipts and PDF invoices. */
 export function PaymentsPanel() {
   const [page, setPage] = useState(1);
+  const [invoiceFor, setInvoiceFor] = useState<string | null>(null);
+  const { user } = useAuth();
+
+  async function downloadInvoicePdf(payment: Payment) {
+    setInvoiceFor(payment.id);
+    try {
+      await buildInvoice(payment, user?.name ?? "Patient");
+      toast.success("Invoice PDF downloaded.");
+    } catch {
+      toast.error("Could not generate the invoice PDF.");
+    } finally {
+      setInvoiceFor(null);
+    }
+  }
 
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ["payments", "me", page],
@@ -152,14 +210,27 @@ export function PaymentsPanel() {
                       {formatDate(payment.paidAt ?? payment.createdAt)}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => downloadReceipt(payment)}
-                      >
-                        <Download className="h-4 w-4" />
-                        Download
-                      </Button>
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          title="Printable PDF invoice"
+                          disabled={invoiceFor === payment.id}
+                          onClick={() => void downloadInvoicePdf(payment)}
+                        >
+                          <FileText className="h-4 w-4" />
+                          {invoiceFor === payment.id ? "Building…" : "PDF"}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          title="Download HTML receipt"
+                          onClick={() => downloadReceipt(payment)}
+                        >
+                          <Download className="h-4 w-4" />
+                          Receipt
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}

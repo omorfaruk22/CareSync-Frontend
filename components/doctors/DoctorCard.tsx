@@ -5,6 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { StarRating } from "@/components/shared/StarRating";
+import { SaveSpecialistButton } from "@/components/doctors/SaveSpecialistButton";
 import { formatBdt, getInitials } from "@/lib/utils";
 import type { Doctor } from "@/types";
 
@@ -100,6 +101,13 @@ export function DoctorCard({ doctor, showBookAction = true }: DoctorCardProps) {
         </div>
 
         <div className="flex flex-col gap-2">
+          <SaveSpecialistButton
+            doctorId={doctor.id}
+            doctorName={doctor.name}
+            variant="outline"
+            size="sm"
+            className="w-full"
+          />
           <Button asChild variant="outline" size="sm">
             <Link href={`/doctors/${doctor.id}`}>View Profile</Link>
           </Button>
