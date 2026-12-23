@@ -4,6 +4,7 @@ import {
   CalendarCheck,
   CalendarClock,
   FileText,
+  Heart,
   LayoutDashboard,
   LifeBuoy,
   Search,
@@ -117,6 +118,12 @@ export function dashboardNav(role: Role): DashboardNavItem[] {
           icon: FileText,
           href: `${base}?tab=prescriptions`,
         },
+        {
+          tab: "saved",
+          label: "Saved Specialists",
+          icon: Heart,
+          href: `${base}?tab=saved`,
+        },
         { tab: "find", label: "Find Specialists", icon: Search, href: "/find-specialists" },
       ];
   }
@@ -129,6 +136,7 @@ export const TAB_TITLES: Record<string, string> = {
   schedule: "Schedule & Slots",
   queue: "My Patients Queue",
   prescriptions: "Prescriptions",
+  saved: "Saved Specialists",
   analytics: "Analytics & Earnings",
   overview: "Global Overview",
   verification: "Doctor Verification",
